@@ -19,7 +19,7 @@
   "type": "commonjs",
   "devDependencies": {
     "electron": "^44.3.0",
-    "electron-builder": "26.15.3",
+    "electron-builder": "^25.1.0",
     "rcedit": "4.0.1"
   },
   "build": {
