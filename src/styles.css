@@ -211,8 +211,9 @@ input[type="checkbox"]:checked::after, input[type="checkbox"]:indeterminate::aft
 html[data-page-hidden="true"] *, html[data-page-hidden="true"] *::before, html[data-page-hidden="true"] *::after { animation-play-state: paused !important; }
 
 /* 输出页以流程列表和真实终端内容构成工作区。 */
-.output-page .page-heading { margin-bottom: var(--space-lg); }
-.output-page .workspace-scroll { display: flex; flex-direction: column; }
+.output-page .page-heading { margin-bottom: var(--space-md); }
+.output-page .page-heading h2 { font-size: 28px; letter-spacing: -0.3px; }
+.output-page .workspace-scroll { display: flex; flex-direction: column; padding-block: var(--space-md); }
 .output-page .workspace-inner { display: flex; flex: 1 0 auto; flex-direction: column; width: 100%; min-height: 0; }
 .output-workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); flex: 1 0 auto; min-height: 0; gap: var(--space-lg); }
 .progress-panel { padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--surface-card); }
@@ -240,11 +241,11 @@ html[data-page-hidden="true"] *, html[data-page-hidden="true"] *::before, html[d
 .step-item.failed .detail { color: var(--error); }
 /* 日志不参与父级固有尺寸计算，追加内容仅改变内部滚动范围。 */
 .log-panel { display: flex; flex-direction: column; min-width: 0; min-height: 280px; contain: size; border: 1px solid var(--surface-dark); border-radius: var(--radius-lg); background: var(--surface-dark); overflow: hidden; }
-.log-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; flex-shrink: 0; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); background: var(--surface-dark-elevated); border-bottom: 1px solid var(--body); color: var(--on-dark); }
+.log-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; flex-shrink: 0; gap: var(--space-xs); padding: var(--space-xxs) var(--space-lg); background: var(--surface-dark-elevated); border-bottom: 1px solid var(--body); color: var(--on-dark); }
 .log-head h3 { display: flex; align-items: center; gap: var(--space-xs); font-size: 13px; }
 .log-head button { min-height: 32px; padding: 5px 10px; border-color: var(--body); color: var(--on-dark); background: var(--surface-dark-elevated); font-size: 12px; }
-.log-head button:focus-visible { outline-color: var(--accent-amber); }
-#logOutput { flex: 1; min-height: 0; height: 0; width: 100%; margin: 0; padding: var(--space-lg); overflow: auto; overscroll-behavior: contain; white-space: pre; color: var(--on-dark-soft); font-family: var(--font-code); font-size: 13px; font-weight: 400; line-height: 1.7; tab-size: 2; scrollbar-color: var(--body) var(--surface-dark); }
+.log-head button:focus-visible { outline-color: var(--accent-amber); outline-offset: 2px; }
+#logOutput { flex: 1; min-height: 0; height: 0; width: 100%; margin: 0; padding: var(--space-md) var(--space-lg); overflow: auto; overscroll-behavior: contain; white-space: pre; color: var(--on-dark-soft); font-family: var(--font-code); font-size: 13px; font-weight: 400; line-height: 1.7; tab-size: 2; scrollbar-color: var(--body) var(--surface-dark); }
 #logOutput.status-ok { color: var(--accent-teal); }
 #logOutput.status-error { color: var(--accent-amber); }
 .output-actions { display: flex; gap: var(--space-xs); flex-shrink: 0; }
@@ -261,11 +262,17 @@ html[data-page-hidden="true"] *, html[data-page-hidden="true"] *::before, html[d
 /* 紧凑窗口先展示完整进度，再将剩余空间留给日志。 */
 @media (max-width: 1150px), (max-height: 760px) {
   .output-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(280px, 1fr); gap: var(--space-md); }
-  .progress-panel { padding: var(--space-md); }
-  .progress-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: var(--space-md); }
+  .progress-panel { padding: var(--space-sm) var(--space-md); }
+  .progress-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: var(--space-xs); }
   .build-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm) var(--space-md); }
   .step-item { padding-bottom: 0; column-gap: var(--space-xs); }
   .step-item:not(:last-child)::before { display: none; }
+  /* 窗口较矮但横向空间充足时，步骤与说明并排，长消息仍可换行。 */
+  @media (min-width: 1000px) {
+    .step-item { grid-template-columns: 20px 6em minmax(0, 1fr); align-items: baseline; }
+    .step-item .dot { grid-row: auto; align-self: start; }
+    .step-item .detail { margin-top: 0; }
+  }
 }
 @media (max-width: 767px) {
   .layout { grid-template-columns: 1fr; height: auto; min-height: 100dvh; }
@@ -306,11 +313,10 @@ html[data-page-hidden="true"] *, html[data-page-hidden="true"] *::before, html[d
   .output-page .nav-menu { display: flex; padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; }
   .output-page .nav-item { justify-content: flex-start; }
   .output-page .workspace-scroll { display: flex; flex: 1; overflow-y: auto; padding: var(--space-md); }
-  .output-page .page-heading { margin-bottom: var(--space-md); }
   .output-page .actions { position: static; padding: var(--space-sm) var(--space-md); }
   .output-page .action-feedback:empty { display: none; }
   .build-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .log-head, #logOutput { padding: var(--space-md); }
+  .log-head, #logOutput { padding-inline: var(--space-md); }
   .output-actions { width: 100%; }
   .output-actions button { flex: 1; }
 }
