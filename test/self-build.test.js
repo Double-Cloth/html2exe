@@ -108,8 +108,8 @@ test("self build cleans stale Windows staging directories before packaging", () 
 
 test("self build isolates Windows output before publishing artifacts", () => {
   const selfBuild = require("../scripts/build-self");
-  const root = path.join("D:", "repo");
-  const selfBuildOutputRoot = path.join("D:", "temp", "html2exe-self-build");
+  const root = repoRoot;
+  const selfBuildOutputRoot = path.join("temp", "html2exe-self-build");
   const plan = selfBuild.createBuildInvocation(["--x64"], {
     platform: "win32",
     projectRoot: root,
@@ -118,7 +118,8 @@ test("self build isolates Windows output before publishing artifacts", () => {
   });
 
   assert.equal(plan.isolated, true);
-  assert.equal(plan.outputDir, path.join(selfBuildOutputRoot, "build-test"));
+  assert.equal(plan.outputDir, path.resolve(selfBuildOutputRoot, "build-test"));
+  assert.deepEqual(plan.cleanupRoots, [path.resolve(selfBuildOutputRoot)]);
   assert.equal(plan.finalOutputDir, path.join(root, "dist"));
   assert.deepEqual(plan.argv, ["--x64", `-c.directories.output=${plan.outputDir}`]);
   assert.equal(

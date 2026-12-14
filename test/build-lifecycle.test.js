@@ -152,12 +152,15 @@ test("纯 HTML 路径过滤不受上级 dist 目录影响，并保留排除规�
     .find((item) => typeof item === "object");
   assert.equal(fileSet.from, "app-source/assets");
   assert.equal(fileSet.to, "app-source/copy");
-  const prepared = await context.prepareWorkspaceForBuild({ projectDir: source, asar: false, extraResources: '{"from":"assets","to":"media"}' }, () => {});
+  const alias = path.join(root, "dist", "site-alias");
+  fs.symlinkSync(source, alias, process.platform === "win32" ? "junction" : "dir");
+  const prepared = await context.prepareWorkspaceForBuild({ projectDir: alias, asar: false, extraResources: '{"from":"assets","to":"media"}' }, () => {});
   t.after(prepared.cleanup);
   assert.equal(fs.existsSync(path.join(prepared.projectDir, "app-source", "index.html")), true);
   assert.equal(prepared.normalizedForm.asar, false);
   const resources = context.parseLineItems(prepared.normalizedForm.extraResources);
-  assert.equal(resources[0].from, path.join(source, "assets"));
+  assert.equal(resources[0].from, path.join(fs.realpathSync.native(source), "assets"));
+  assert.equal(resources[0].to, "media");
   const generatedMain = fs.readFileSync(path.join(prepared.projectDir, "main.js"), "utf8");
   assert.doesNotThrow(() => new vm.Script(generatedMain));
   assert.match(generatedMain, /app.on\("activate"/);
