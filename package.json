@@ -1,6 +1,6 @@
 {
   "name": "html2exe",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "图形化 Electron 打包器",
   "main": "main.js",
   "scripts": {
@@ -19,8 +19,19 @@
   "type": "commonjs",
   "devDependencies": {
     "electron": "^44.3.0",
-    "electron-builder": "^25.1.0",
+    "electron-builder": "26.18.0",
     "rcedit": "4.0.1"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "@electron/asar": "4.3.4",
+      "minimatch@9 || 10": "11.0.13",
+      "node-gyp": "13.2.0",
+      "rimraf@2.6.3": {
+        "glob": "14.0.9"
+      },
+      "tar": "8.1.8"
+    }
   },
   "build": {
     "asar": false,
@@ -62,6 +73,6 @@
     }
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

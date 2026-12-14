@@ -12,7 +12,7 @@ test("npm build defaults to persistent Windows portable output", () => {
   const indexHtml = fs.readFileSync(path.join(repoRoot, "src", "index.html"), "utf-8");
   const outputHtml = fs.readFileSync(path.join(repoRoot, "src", "output.html"), "utf-8");
 
-  assert.equal(pkg.version, "3.0.1");
+  assert.equal(pkg.version, "3.0.2");
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[""].version, pkg.version);
   assert.match(indexHtml, new RegExp(`>v${pkg.version.replaceAll(".", "\\.")}<`));

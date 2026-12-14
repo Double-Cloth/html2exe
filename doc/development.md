@@ -4,7 +4,7 @@
 
 ## 环境与目录
 
-源码开发需要 Node.js ≥ 22.12.0 和 npm，以仓库锁文件中依赖的 `engines` 为准。`npm ci` 按根锁文件安装开发依赖，Electron 可能在第一次实际调用时下载二进制文件。`npm start` 与 `npm run dev` 等价，修改代码后需要重新启动或刷新对应页面。
+源码开发需要 Node.js（`^22.22.2 || ^24.15.0 || >=26.0.0`）和 npm，版本范围由构建器使用的 node-gyp 决定。`npm ci` 按根锁文件安装开发依赖，Electron 可能在第一次实际调用时下载二进制文件。`npm start` 与 `npm run dev` 等价，修改代码后需要重新启动或刷新对应页面。
 
 | 模块 | 边界 |
 | --- | --- |
@@ -98,7 +98,9 @@
 
 ## 内置工具链维护
 
-根 `package.json` 定义本项目开发依赖；`scripts/toolchain/package.json` 和独立锁文件定义随应用分发的工具链。目前固定 electron-builder `26.15.3`、npm `11.21.3`、rcedit `4.0.1`。
+根 `package.json` 定义本项目开发依赖；`scripts/toolchain/package.json` 和独立锁文件定义随应用分发的工具链。目前固定 electron-builder `26.18.0`、npm `11.21.3`、rcedit `4.0.1`。
+
+两份清单的 `overrides` 只作用于 `app-builder-lib` 依赖树，覆盖归档、文件匹配和原生模块构建依赖。升级 `tar` 8 时需要配套使用支持其流式解压接口的 `node-gyp` 13.2.0。预构建复制完整工具链清单，后备构建器安装也使用同一组覆盖规则。规则不写入用户项目。
 
 `npm run prebuild` 在 `vendor/toolchain/` 按独立锁文件执行 `npm ci`。版本、锁文件与必需入口均匹配时直接复用。自打包通过 `extraResources` 将其复制到 `resources/embedded/toolchain/node_modules`，`afterPack` 只校验，不再重复复制。
 
@@ -119,7 +121,7 @@ npm audit --prefix scripts/toolchain --package-lock-only
 
 主进程从工具链清单读取后备 builder 版本；两个清单的共享依赖应保持一致。锁文件变化会触发工具链重新安装，无需手动删除整个 `vendor/`。不要移除可选依赖安装，也不要用 `npm audit fix --force` 引入未验证的降级或不兼容覆盖。
 
-2026-12-14 使用上面的两条锁文件审计命令，根项目告警由 16 项降到 12 项（1 高、11 中），内置工具链由 33 项降到 29 项（2 高、27 中）。两份锁文件均无严重级别告警。高危项涉及 `tar`，工具链还报告了受影响的 npm。当前链路依赖 `tar` 7.x，已锁定 7.5.24。跟踪上游兼容修复，升级后重新审计并运行真实打包测试。告警数据库会变动，以上仅为当日记录。
+2026-12-14 使用上面的两条锁文件审计命令，根项目告警由 22 项降到 0 项，内置工具链由 29 项降到 20 项（2 高、18 中）。剩余告警均来自内置 npm 及其随包分发的依赖，包括 `tar`、`glob` 和 `minimatch`。构建器的覆盖规则无法更新这些副本。待 npm 更新随包依赖后，重新审计并验证无系统 Node/npm 的安装和打包流程。审计结果会随漏洞库变化。
 
 内置 npm 11.21.3 对原生模块构建使用的 `npm_config_target`、`npm_config_runtime`、`npm_config_disturl` 有弃用提示。变更 npm 主版本前应验证安装脚本和原生依赖重编译，避免丢失目标 Electron 版本。
 
@@ -169,7 +171,7 @@ git diff --check
 | `build-lifecycle.test.js` | 构建锁、取消、失败收尾与配置并发 |
 | `regression.test.js` | 主进程配置、HTML 规则、路径及渲染层回归 |
 | `self-build.test.js` | 自打包参数、目录清理与产物发布 |
-| `toolchain.test.js` | npm 定位、工具链完整性、模板不落盘与链接边界 |
+| `toolchain.test.js` | npm 定位、工具链完整性、node-gyp 头文件下载与解压、模板不落盘与链接边界 |
 | `fs-rename-retry.test.js` | Windows rename 重试 |
 | `app-updates.test.js` | 更新检测启动时机、版本比较、提示与浏览器跳转、网络失败及窗口关闭 |
 

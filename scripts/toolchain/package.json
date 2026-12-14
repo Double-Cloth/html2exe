@@ -3,8 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "electron-builder": "26.15.3",
+    "electron-builder": "26.18.0",
     "npm": "11.21.3",
     "rcedit": "4.0.1"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "@electron/asar": "4.3.4",
+      "minimatch@9 || 10": "11.0.13",
+      "node-gyp": "13.2.0",
+      "rimraf@2.6.3": {
+        "glob": "14.0.9"
+      },
+      "tar": "8.1.8"
+    }
   }
 }

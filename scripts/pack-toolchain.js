@@ -3,7 +3,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { resolveNpmCli } = require("./npm-cli");
 
-const TOOLCHAIN_DEPENDENCIES = require("./toolchain/package.json").dependencies;
+const { dependencies: TOOLCHAIN_DEPENDENCIES, overrides: TOOLCHAIN_OVERRIDES } = require("./toolchain/package.json");
 const TOOLCHAIN_LOCK_PATH = path.join(__dirname, "toolchain", "package-lock.json");
 const REQUIRED_TOOLCHAIN_FILES = ["electron-builder/cli.js", "app-builder-lib/package.json", "npm/bin/npm-cli.js", "rcedit/bin/rcedit.exe"];
 
@@ -25,9 +25,7 @@ function packToolchain(projectRoot = path.resolve(__dirname, "..")) {
   const npmCli = resolveNpmCli();
   if (!npmCli) throw new Error("未找到 npm-cli，无法准备内置工具链。");
   fs.mkdirSync(vendorDir, { recursive: true });
-  fs.writeFileSync(path.join(vendorDir, "package.json"), JSON.stringify({
-    name: "bundled-toolchain", version: "1.0.0", private: true, dependencies: TOOLCHAIN_DEPENDENCIES,
-  }, null, 2));
+  fs.copyFileSync(path.join(__dirname, "toolchain", "package.json"), path.join(vendorDir, "package.json"));
   fs.copyFileSync(TOOLCHAIN_LOCK_PATH, path.join(vendorDir, "package-lock.json"));
   console.log("正在按锁文件准备内置 electron-builder、npm 和 rcedit...");
   const result = spawnSync(process.execPath, [npmCli, "ci", "--no-audit", "--no-fund", "--include=optional", "--loglevel=error"], {
@@ -42,4 +40,4 @@ if (require.main === module) {
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }
 
-module.exports = { TOOLCHAIN_DEPENDENCIES, REQUIRED_TOOLCHAIN_FILES, isToolchainComplete, packToolchain };
+module.exports = { TOOLCHAIN_DEPENDENCIES, TOOLCHAIN_OVERRIDES, REQUIRED_TOOLCHAIN_FILES, isToolchainComplete, packToolchain };

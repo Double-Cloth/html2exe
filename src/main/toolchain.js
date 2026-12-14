@@ -2,7 +2,7 @@ const fs = require("node:fs/promises");
 const fssync = require("node:fs");
 const path = require("node:path");
 const { resolveNpmCli } = require("../../scripts/npm-cli");
-const { TOOLCHAIN_DEPENDENCIES } = require("../../scripts/pack-toolchain");
+const { TOOLCHAIN_DEPENDENCIES, TOOLCHAIN_OVERRIDES } = require("../../scripts/pack-toolchain");
 const { FPM_LINUX_TARGETS, normalizeVersionInput } = require("./build-config");
 const { parseCommaList } = require("../config");
 const { pathExists, rmWithRetry, assertInsideAllowedRoots } = require("./files");
@@ -74,6 +74,7 @@ async function bootstrapCachedBuilderCli(runtime, paths, session, onLog) {
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, "package.json"), JSON.stringify({
     name: "html2exe-toolchain-cache", private: true, dependencies: { "electron-builder": builderVersion },
+    overrides: TOOLCHAIN_OVERRIDES,
   }));
   onLog(`正在安装 electron-builder@${builderVersion} 到缓存目录...\n`);
   const result = await runCommandCapture(npm.command,

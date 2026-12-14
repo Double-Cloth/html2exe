@@ -1,5 +1,9 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const { once } = require("node:events");
 const fs = require("node:fs");
+const http = require("node:http");
+const { createRequire } = require("node:module");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
@@ -39,6 +43,35 @@ test("工具链完整性检查要求同时包含 npm、构建器和 rcedit", (t)
   }
   fs.copyFileSync(path.join(__dirname, "..", "scripts", "toolchain", "package-lock.json"), path.join(root, "package-lock.json"));
   assert.equal(isToolchainComplete(root), true);
+});
+
+test("构建器的 node-gyp 能通过 tar 流式解压并校验原生模块头文件", async (t) => {
+  const root = tempRoot(t);
+  const builder = createRequire(require.resolve("app-builder-lib/package.json"));
+  const rebuild = createRequire(builder.resolve("@electron/rebuild"));
+  const gyp = rebuild("node-gyp")();
+  const version = "24.15.0";
+  const archive = `node-v${version}-headers.tar.gz`;
+  fs.mkdirSync(path.join(root, "include"));
+  fs.writeFileSync(path.join(root, "include", "node.h"), "sample");
+  await builder("tar").create({ cwd: root, file: path.join(root, archive), gzip: true, prefix: "node" }, ["include"]);
+
+  // 走下载分支，直接传本地 tarball 会绕过新旧 tar 版本有差异的流式接口。
+  const files = { [archive]: fs.readFileSync(path.join(root, archive)), "win-x64/node.lib": Buffer.from("lib") };
+  files["SHASUMS256.txt"] = Object.entries(files).map(([name, data]) =>
+    createHash("sha256").update(data).digest("hex") + "  " + name).join("\n");
+  const server = http.createServer((req, res) => {
+    const file = files[req.url.slice(`/v${version}/`.length)];
+    res.writeHead(file ? 200 : 404).end(file);
+  });
+  server.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  gyp.parseArgv(["node", "node-gyp", "install", "--arch=x64", "--noproxy=127.0.0.1",
+    `--dist-url=http://127.0.0.1:${server.address().port}`]);
+  gyp.devDir = path.join(root, "headers");
+  await gyp.commands.install([version]);
+  assert.equal(fs.readFileSync(path.join(gyp.devDir, version, "include", "node.h"), "utf8"), "sample");
 });
 
 test("portable 模板覆盖只影响构建器读取，原始依赖文件保持完整", async () => {
