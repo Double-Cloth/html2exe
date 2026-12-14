@@ -1,115 +1,13 @@
-const formFieldIds = [
-  "projectDir",
-  "outputDir",
-  "appId",
-  "productName",
-  "executableName",
-  "artifactName",
-  "version",
-  "author",
-  "authorEmail",
-  "homepage",
-  "description",
-  "buildPreset",
-  "compression",
-  "arches",
-  "asar",
-  "npmRebuild",
-  "electronVersion",
-  "chromiumVersion",
-  "nodeVersion",
-  "clearRuntimeOverridesAfterBuild",
-  "targetWindows",
-  "targetLinux",
-  "targetMac",
-  "winTargets",
-  "winPortable",
-  "linuxTargets",
-  "macTargets",
-  "publisherName",
-  "linuxCategory",
-  "linuxMaintainer",
-  "macCategory",
-  "nsisOneClick",
-  "nsisPerMachine",
-  "nsisAllowElevation",
-  "nsisAllowChangeDir",
-  "nsisShortcutName",
-  "nsisCreateDesktopShortcut",
-  "nsisDeleteAppData",
-  "winIcon",
-  "linuxIcon",
-  "macIcon",
-  "filesGlobs",
-  "extraResources",
-  "asarUnpack",
-  "windowTitle",
-  "windowWidth",
-  "windowHeight",
-  "windowShowMenuBar",
-  "windowFrame",
-  "windowResizable",
-  "windowFullscreenable",
-  "windowAlwaysOnTop",
-];
+const { formFieldIds } = window.builderConfig;
 
-function getConfigFieldIds() {
-  const ids = new Set(formFieldIds);
-
-  document
-    .querySelectorAll(".tab-content input[id], .tab-content select[id], .tab-content textarea[id]")
-    .forEach((el) => {
-      if (!el.id) {
-        return;
-      }
-
-      // Skip non-config controls and readonly hint fields.
-      if (el.readOnly || el.type === "button" || el.type === "submit" || el.type === "reset") {
-        return;
-      }
-
-      ids.add(el.id);
-    });
-
-  return Array.from(ids);
-}
-
-const dom = {
-  goOutputPageBtn: document.getElementById("goOutputPageBtn"),
-  goConfigPageBtn: document.getElementById("goConfigPageBtn"),
-  buildBtn: document.getElementById("buildBtn"),
-  cancelBuildBtn: document.getElementById("cancelBuildBtn"),
-  saveConfigBtn: document.getElementById("saveConfigBtn"),
-  importConfigBtn: document.getElementById("importConfigBtn"),
-  exportConfigBtn: document.getElementById("exportConfigBtn"),
-  resetConfigBtn: document.getElementById("resetConfigBtn"),
-  clearCacheBtn: document.getElementById("clearCacheBtn"),
-  loadProjectDefaultsBtn: document.getElementById("loadProjectDefaultsBtn"),
-  appVersion: document.getElementById("appVersion"),
-  runtimeVersionsHint: document.getElementById("runtimeVersionsHint"),
-  clearLogBtn: document.getElementById("clearLogBtn"),
-  pickProjectBtn: document.getElementById("pickProjectBtn"),
-  pickOutputBtn: document.getElementById("pickOutputBtn"),
-  pickWinIconBtn: document.getElementById("pickWinIconBtn"),
-  pickLinuxIconBtn: document.getElementById("pickLinuxIconBtn"),
-  pickMacIconBtn: document.getElementById("pickMacIconBtn"),
-  buildPreset: document.getElementById("buildPreset"),
-  applyPresetBtn: document.getElementById("applyPresetBtn"),
-  presetHint: document.getElementById("presetHint"),
-  chooseHostPlatformBtn: document.getElementById("chooseHostPlatformBtn"),
-  chooseAllPlatformsBtn: document.getElementById("chooseAllPlatformsBtn"),
-  targetWindows: document.getElementById("targetWindows"),
-  targetLinux: document.getElementById("targetLinux"),
-  targetMac: document.getElementById("targetMac"),
-  winTargets: document.getElementById("winTargets"),
-  linuxTargets: document.getElementById("linuxTargets"),
-  macTargets: document.getElementById("macTargets"),
-  winPortable: document.getElementById("winPortable"),
-  logOutput: document.getElementById("logOutput"),
-  overallStatus: document.getElementById("overallStatus"),
-  buildSteps: document.getElementById("buildSteps"),
-  actionFeedback: document.getElementById("actionFeedback"),
-};
+const dom = Object.fromEntries([
+  "goOutputPageBtn", "goConfigPageBtn", "buildBtn", "cancelBuildBtn", "saveConfigBtn", "importConfigBtn",
+  "exportConfigBtn", "resetConfigBtn", "clearCacheBtn", "loadProjectDefaultsBtn", "appVersion", "runtimeVersionsHint",
+  "clearLogBtn", "pickProjectBtn", "pickOutputBtn", "pickWinIconBtn", "pickLinuxIconBtn", "pickMacIconBtn",
+  "buildPreset", "applyPresetBtn", "presetHint", "chooseHostPlatformBtn", "chooseAllPlatformsBtn",
+  "targetWindows", "targetLinux", "targetMac", "winTargets", "linuxTargets", "macTargets", "winPortable",
+  "logOutput", "overallStatus", "buildSteps", "actionFeedback",
+].map((id) => [id, document.getElementById(id)]));
 
 function replaceRuntimeVersionOptions(datalistId, options) {
   const datalist = document.getElementById(datalistId);
@@ -164,73 +62,30 @@ async function refreshRuntimeVersionOptions() {
   applyRuntimeVersionOptions(options);
 }
 
+const releaseValues = {
+  compression: "normal", arches: "x64", asar: true, npmRebuild: true,
+  targetWindows: true, targetLinux: false, targetMac: false,
+  winTargets: "nsis", winPortable: false, linuxTargets: "AppImage", macTargets: "dmg",
+};
+
 const BUILD_PRESETS = {
   release: {
-    label: "发布推荐",
-    hint: "平衡构建速度、兼容性与产物质量，适合多数正式发布场景。",
-    values: {
-      compression: "normal",
-      arches: "x64",
-      asar: true,
-      npmRebuild: true,
-      targetWindows: true,
-      targetLinux: false,
-      targetMac: false,
-      winTargets: "nsis",
-      winPortable: false,
-      linuxTargets: "AppImage",
-      macTargets: "dmg",
-    },
+    label: "发布推荐", hint: "平衡构建速度、兼容性与产物质量，适合多数正式发布场景。",
+    values: releaseValues,
   },
   quick: {
-    label: "快速验证",
-    hint: "优先缩短打包耗时，适合开发测试和冒烟验证。",
-    values: {
-      compression: "store",
-      arches: "x64",
-      asar: true,
-      npmRebuild: false,
-      targetWindows: true,
-      targetLinux: false,
-      targetMac: false,
-      winTargets: "portable",
-      winPortable: true,
-      linuxTargets: "AppImage",
-      macTargets: "dmg",
-    },
+    label: "快速验证", hint: "优先缩短打包耗时，适合开发测试和冒烟验证。",
+    values: { ...releaseValues, compression: "store", npmRebuild: false, winTargets: "portable", winPortable: true },
   },
   compact: {
-    label: "体积优先",
-    hint: "尽量减小包体积，构建时间会相对更长。",
-    values: {
-      compression: "maximum",
-      arches: "x64",
-      asar: true,
-      npmRebuild: true,
-      targetWindows: true,
-      targetLinux: false,
-      targetMac: false,
-      winTargets: "nsis",
-      winPortable: false,
-      linuxTargets: "AppImage",
-      macTargets: "dmg",
-    },
+    label: "体积优先", hint: "尽量减小包体积，适合对分发大小敏感的场景。",
+    values: { ...releaseValues, compression: "maximum" },
   },
   cross: {
-    label: "跨平台分发",
-    hint: "一次生成多平台目标，适合内部测试与统一验收。",
+    label: "跨平台分发", hint: "一次生成多平台目标，适合内部测试与统一验收。",
     values: {
-      compression: "normal",
-      arches: "x64, arm64",
-      asar: true,
-      npmRebuild: true,
-      targetWindows: true,
-      targetLinux: true,
-      targetMac: true,
-      winTargets: "nsis, zip",
-      winPortable: false,
-      linuxTargets: "AppImage, deb",
-      macTargets: "dmg, zip",
+      ...releaseValues, arches: "x64, arm64", targetLinux: true, targetMac: true,
+      winTargets: "nsis, zip", linuxTargets: "AppImage, deb", macTargets: "dmg, zip",
     },
   },
 };
@@ -238,8 +93,51 @@ const BUILD_PRESETS = {
 let isBuilding = false;
 let actionFeedbackTimer = null;
 
-function isLogPlaceholder(text) {
-  return ["等待开始...", "打包器已就绪待命中，随时候命..."].includes(String(text || "").trim());
+const logLimit = 512 * 1024;
+const logClock = new Intl.DateTimeFormat("zh-CN", { hour12: false, timeStyle: "medium" });
+let queuedLog = "";
+let logScheduled = false;
+let logKind = "";
+let logLength = 0;
+
+function flushLog() {
+  logScheduled = false;
+  const output = dom.logOutput;
+  if (!output || !queuedLog) return;
+  const follow = !logLength || output.scrollHeight - output.clientHeight - output.scrollTop < 24;
+  if (!logLength) output.textContent = queuedLog;
+  else if (output.append) {
+    output.append(queuedLog);
+    let excess = logLength + queuedLog.length - logLimit;
+    while (excess > 0) {
+      const node = output.firstChild;
+      if (node.length > excess) {
+        node.deleteData(0, excess);
+        break;
+      }
+      excess -= node.length;
+      node.remove();
+    }
+  } else {
+    output.textContent = (output.textContent + queuedLog).slice(-logLimit);
+  }
+  logLength = Math.min(logLimit, logLength + queuedLog.length);
+  queuedLog = "";
+  if (logKind) {
+    output.classList.toggle("status-error", logKind === "error");
+    output.classList.toggle("status-ok", logKind === "ok");
+    logKind = "";
+  }
+  if (follow) output.scrollTop = output.scrollHeight;
+}
+
+function clearLog() {
+  queuedLog = "";
+  logKind = "";
+  logLength = 0;
+  dom.logOutput.textContent = "等待开始...";
+  dom.logOutput.classList.remove("status-error", "status-ok");
+  setActionFeedback("日志已清空。", "success", 1400);
 }
 
 const stepDefaults = {
@@ -331,26 +229,15 @@ function setButtonBusy(button, busy, busyText, idleText) {
 }
 
 function appendLog(line, kind = "normal") {
-  if (!dom.logOutput) {
-    return;
-  }
-  const stamp = new Date().toLocaleTimeString("zh-CN", { hour12: false });
-  if (isLogPlaceholder(dom.logOutput.textContent)) {
-    dom.logOutput.textContent = "";
-  }
+  if (!dom.logOutput) return;
   const text = String(line ?? "");
-  dom.logOutput.textContent = (dom.logOutput.textContent + `[${stamp}] ${text}${text.endsWith("\n") ? "" : "\n"}`).slice(-512 * 1024);
-
-  if (kind === "error") {
-    dom.logOutput.classList.add("status-error");
-    dom.logOutput.classList.remove("status-ok");
-  }
-  if (kind === "ok") {
-    dom.logOutput.classList.add("status-ok");
-    dom.logOutput.classList.remove("status-error");
-  }
-
-  dom.logOutput.scrollTop = dom.logOutput.scrollHeight;
+  queuedLog = (queuedLog + `[${logClock.format()}] ${text}${text.endsWith("\n") ? "" : "\n"}`).slice(-logLimit);
+  if (kind !== "normal") logKind = kind;
+  // 隐藏窗口暂停动画帧时，待刷新的内容仍受同一上限约束。
+  if (logScheduled) return;
+  logScheduled = true;
+  if (window.requestAnimationFrame) window.requestAnimationFrame(flushLog);
+  else flushLog();
 }
 
 function setOverallStatus(state, text) {
@@ -415,6 +302,11 @@ function applyStatusPayload(payload) {
       canceled: "构建已取消",
       idle: "待命",
     };
+    if (payload.state === "failed" || payload.state === "canceled") {
+      dom.buildSteps?.querySelectorAll(".step-item.running").forEach((item) => {
+        updateStepView(item.dataset.step, "failed", payload.state === "canceled" ? "已取消" : "已中止");
+      });
+    }
     setOverallStatus(payload.state || "idle", payload.text || map[payload.state] || "待命");
     return;
   }
@@ -426,7 +318,7 @@ function applyStatusPayload(payload) {
 
 function gatherFormState() {
   const payload = {};
-  for (const id of getConfigFieldIds()) {
+  for (const id of formFieldIds) {
     const el = document.getElementById(id);
     if (!el) {
       continue;
@@ -444,7 +336,7 @@ function applyStateToForm(state) {
   if (!state || typeof state !== "object") {
     return;
   }
-  for (const id of getConfigFieldIds()) {
+  for (const id of formFieldIds) {
     const el = document.getElementById(id);
     if (!el || !(id in state)) {
       continue;
@@ -473,7 +365,7 @@ function setFieldValue(el, value) {
 }
 
 function resetFormToDefaults(overrides = {}) {
-  for (const id of getConfigFieldIds()) {
+  for (const id of formFieldIds) {
     const el = document.getElementById(id);
     if (!el) {
       continue;
@@ -497,7 +389,7 @@ function applyDefaultsToForm(defaults) {
     return;
   }
 
-  const configFieldSet = new Set(getConfigFieldIds());
+  const configFieldSet = new Set(formFieldIds);
 
   Object.entries(defaults).forEach(([key, value]) => {
     if (!configFieldSet.has(key)) {
@@ -539,7 +431,7 @@ function setPresetHint(presetKey) {
   if (!dom.presetHint) {
     return;
   }
-  const preset = BUILD_PRESETS[presetKey] || BUILD_PRESETS.release;
+  const preset = Object.hasOwn(BUILD_PRESETS, presetKey) ? BUILD_PRESETS[presetKey] : BUILD_PRESETS.release;
   dom.presetHint.textContent = preset.hint;
 }
 
@@ -579,7 +471,7 @@ function syncTargetDependentControls() {
 }
 
 function applyBuildPreset(presetKey, source = "manual") {
-  const preset = BUILD_PRESETS[presetKey] || BUILD_PRESETS.release;
+  const preset = Object.hasOwn(BUILD_PRESETS, presetKey) ? BUILD_PRESETS[presetKey] : BUILD_PRESETS.release;
   const values = preset.values;
 
   Object.entries(values).forEach(([id, value]) => {
@@ -591,7 +483,7 @@ function applyBuildPreset(presetKey, source = "manual") {
       el.checked = Boolean(value);
       return;
     }
-    el.value = String(value);
+    setFieldValue(el, value);
   });
 
   if (dom.buildPreset) {
@@ -612,46 +504,16 @@ function validateBeforeBuild(payload) {
   } catch (error) { return error.message; }
 }
 
-function updateBuildState(next) {
-  isBuilding = next;
-  if (dom.cancelBuildBtn) {
-    dom.cancelBuildBtn.disabled = !next;
-  }
-  if (dom.buildBtn) {
-    dom.buildBtn.disabled = next;
-  }
-}
+let canCancel = false;
+let projectRequest = 0;
+let buildRequest = 0;
 
-function setFormBusy(busy) {
-  const setDisabled = (el, nextBusy) => {
-    if (el) {
-      el.disabled = nextBusy;
-    }
-  };
-
-  getConfigFieldIds().forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.disabled = busy;
-    }
-  });
-  setDisabled(dom.loadProjectDefaultsBtn, busy);
-  setDisabled(dom.pickProjectBtn, busy);
-  setDisabled(dom.pickOutputBtn, busy);
-  setDisabled(dom.pickWinIconBtn, busy);
-  setDisabled(dom.pickLinuxIconBtn, busy);
-  setDisabled(dom.pickMacIconBtn, busy);
-  setDisabled(dom.saveConfigBtn, busy);
-  setDisabled(dom.importConfigBtn, busy);
-  setDisabled(dom.exportConfigBtn, busy);
-  setDisabled(dom.resetConfigBtn, busy);
-  setDisabled(dom.clearCacheBtn, busy);
-  if (dom.goOutputPageBtn) {
-    dom.goOutputPageBtn.disabled = busy;
-  }
+function setBuildBusy(busy, cancelable = false) {
+  isBuilding = busy;
+  canCancel = cancelable;
+  if (dom.cancelBuildBtn) dom.cancelBuildBtn.disabled = !cancelable;
+  if (dom.buildBtn) dom.buildBtn.disabled = busy;
   if (dom.goConfigPageBtn) dom.goConfigPageBtn.disabled = busy;
-  if (!busy) syncTargetDependentControls();
-  updateBuildState(busy);
 }
 
 async function pickDirectory(targetInputId, picker) {
@@ -661,9 +523,11 @@ async function pickDirectory(targetInputId, picker) {
   }
   const input = document.getElementById(targetInputId);
   input.value = dir;
+  return dir;
 }
 
 async function loadProjectDefaults() {
+  const request = ++projectRequest;
   const projectInput = document.getElementById("projectDir");
   const projectDir = projectInput ? projectInput.value.trim() : "";
   if (!projectDir) {
@@ -676,6 +540,11 @@ async function loadProjectDefaults() {
   setActionFeedback("正在读取目标项目默认配置...", "pending");
   try {
     const result = await window.builderApi.inspectProject(projectDir);
+    if (request !== projectRequest) return;
+    if (projectInput.value.trim() !== projectDir) {
+      setActionFeedback("目录已更改，请重新读取项目信息。", "pending");
+      return;
+    }
     if (!result?.success) {
       setActionFeedback(result?.error || "读取项目信息失败。", "error", 2600);
       appendLog(result?.error || "读取项目配置失败。", "error");
@@ -694,7 +563,7 @@ async function loadProjectDefaults() {
       appendLog("已按项目 package.json / build 自动填充空白字段。", "ok");
     }
   } finally {
-    setButtonBusy(dom.loadProjectDefaultsBtn, false);
+    if (request === projectRequest) setButtonBusy(dom.loadProjectDefaultsBtn, false);
   }
 }
 
@@ -762,10 +631,14 @@ async function importConfig() {
       return;
     }
 
-    resetFormToDefaults({ ...result.defaults, ...result.settings });
-    const saveResult = await window.builderApi.saveSettings(gatherFormState());
-    if (!saveResult?.success) {
-      throw new Error("配置已读取，但保存到本地失败。");
+    const previous = gatherFormState();
+    try {
+      resetFormToDefaults({ ...result.defaults, ...result.settings });
+      const saveResult = await window.builderApi.saveSettings(gatherFormState());
+      if (!saveResult?.success) throw new Error(saveResult?.error || "保存到本地失败。");
+    } catch (error) {
+      applyStateToForm(previous);
+      throw error;
     }
 
     setActionFeedback("配置已导入并应用。", "success", 2200);
@@ -801,17 +674,8 @@ async function resetConfig() {
 }
 
 async function saveRuntimeOverridesSnapshot() {
-  const merged = {
-    ...gatherFormState(),
-    electronVersion: (document.getElementById("electronVersion")?.value || "").trim(),
-    chromiumVersion: (document.getElementById("chromiumVersion")?.value || "").trim(),
-    nodeVersion: (document.getElementById("nodeVersion")?.value || "").trim(),
-    clearRuntimeOverridesAfterBuild: Boolean(
-      document.getElementById("clearRuntimeOverridesAfterBuild")?.checked
-    ),
-  };
-
-  await window.builderApi.saveSettings(merged);
+  const result = await window.builderApi.saveSettings(gatherFormState());
+  if (!result?.success) throw new Error(result?.error || "运行时配置自动保存失败。");
 }
 
 async function clearRuntimeOverridesIfNeeded(payload) {
@@ -819,27 +683,9 @@ async function clearRuntimeOverridesIfNeeded(payload) {
     return;
   }
 
-  const normalized = {
-    ...payload,
-    electronVersion: "",
-    chromiumVersion: "",
-    nodeVersion: "",
-    clearRuntimeOverridesAfterBuild: true,
-  };
-
-  ["electronVersion", "chromiumVersion", "nodeVersion"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el && "value" in el) {
-      el.value = "";
-    }
+  const saveResult = await window.builderApi.saveSettings({
+    electronVersion: "", chromiumVersion: "", nodeVersion: "",
   });
-
-  const autoClearFlag = document.getElementById("clearRuntimeOverridesAfterBuild");
-  if (autoClearFlag && autoClearFlag.type === "checkbox") {
-    autoClearFlag.checked = true;
-  }
-
-  const saveResult = await window.builderApi.saveSettings(normalized);
   if (saveResult?.success) {
     appendLog("已按开关设置自动清空高级版本字段。", "ok");
   } else {
@@ -855,17 +701,17 @@ async function runBuild() {
   }
 
   // 在首次异步读取之前锁定按钮，避免快速连击启动多个 IPC 请求。
-  setFormBusy(true);
+  buildRequest++;
+  setBuildBusy(true);
   let payload;
   let buildAttempted = false;
   try {
-    payload = gatherFormState();
-    if (!payload.projectDir) {
-      const saved = await window.builderApi.loadSettings();
-      payload = { ...saved };
-    }
+    payload = await window.builderApi.loadSettings();
+    resetProgressView();
     const invalidMessage = validateBeforeBuild(payload);
     if (invalidMessage) {
+      setOverallStatus("failed", "配置有误");
+      updateStepView("prepare", "failed", invalidMessage);
       setActionFeedback(invalidMessage, "error", 2800);
       appendLog(invalidMessage, "error");
       return;
@@ -874,14 +720,8 @@ async function runBuild() {
     setActionFeedback("已开始打包，请关注下方构建进度与日志。", "pending");
     setButtonBusy(dom.buildBtn, true, "打包中...", "开始打包");
     appendLog("准备开始打包...\n");
-    resetProgressView();
     setOverallStatus("running", "构建进行中");
-    setFormBusy(true);
-    const saveResult = await window.builderApi.saveSettings(payload);
-    if (!saveResult?.success) {
-      appendLog("保存配置失败，仍继续尝试打包。", "error");
-    }
-
+    setBuildBusy(true, true);
     buildAttempted = true;
     const result = await window.builderApi.runBuild(payload);
     if (result?.success && result?.result?.success) {
@@ -903,37 +743,40 @@ async function runBuild() {
     appendLog(`打包异常: ${error.message}`, "error");
     setOverallStatus("failed", "构建失败");
   } finally {
+    buildRequest++;
+    setBuildBusy(true);
     try {
       if (buildAttempted) await clearRuntimeOverridesIfNeeded(payload);
     } catch (error) {
       appendLog(`自动清空高级版本字段异常: ${error.message}`, "error");
     }
     setButtonBusy(dom.buildBtn, false);
-    setFormBusy(false);
+    setButtonBusy(dom.cancelBuildBtn, false);
+    setBuildBusy(false);
   }
 }
 
 async function cancelBuild() {
-  if (!isBuilding) {
-    setActionFeedback("当前没有正在运行的打包任务。", "error", 2200);
-    appendLog("当前没有正在运行的打包任务。", "error");
-    return;
-  }
-
-  setButtonBusy(dom.cancelBuildBtn, true, "取消中...", "取消打包");
+  if (!canCancel) return;
+  const request = buildRequest;
+  setBuildBusy(true);
+  setButtonBusy(dom.cancelBuildBtn, true, "取消中...", "取消构建");
   setActionFeedback("正在发送取消请求...", "pending");
   try {
     const result = await window.builderApi.cancelBuild();
-    if (result?.success) {
-      setActionFeedback("已发送取消请求，等待进程退出。", "pending", 2400);
-      appendLog("已发送取消请求，等待进程退出。", "error");
-    } else {
-      setActionFeedback(result?.error || "取消失败。", "error", 2600);
-      appendLog(result?.error || "取消失败。", "error");
+    if (request !== buildRequest || !isBuilding) return;
+    if (!result?.success) throw new Error(result?.error || "取消失败。");
+    setActionFeedback("已发送取消请求，等待进程退出。", "pending");
+  } catch (error) {
+    if (request === buildRequest && isBuilding) {
+      setBuildBusy(true, true);
+      reportError("取消失败", error);
     }
   } finally {
-    setButtonBusy(dom.cancelBuildBtn, false);
-    if (dom.cancelBuildBtn) dom.cancelBuildBtn.disabled = !isBuilding;
+    if (request === buildRequest) {
+      setButtonBusy(dom.cancelBuildBtn, false);
+      if (dom.cancelBuildBtn) dom.cancelBuildBtn.disabled = !canCancel;
+    }
   }
 }
 
@@ -944,35 +787,10 @@ async function clearCache() {
     const result = await window.builderApi.clearCache();
     if (result?.success) {
       const skippedList = Array.isArray(result.skipped) ? result.skipped : [];
-      const autoRecovered = Number(result.autoRecovered || 0);
-      const killedProcesses = Number(result.killedProcesses || 0);
-      if (skippedList.length > 0) {
-        setActionFeedback("缓存已部分清理，少量文件仍被占用。", "error", 3200);
-        appendLog(
-          `缓存部分清理，目录: ${result.cacheRoot}，已重置目录数: ${result.removed}，自动解占用恢复: ${autoRecovered}，终止进程: ${killedProcesses}，跳过: ${skippedList.length}`,
-          "error"
-        );
-        skippedList.slice(0, 5).forEach((item) => {
-          appendLog(
-            `跳过占用项: ${item.path} (${item.code || "EBUSY"})`,
-            "error"
-          );
-        });
-      } else {
-        setActionFeedback("缓存清理完成。", "success", 2200);
-        appendLog(
-          `缓存已清理，目录: ${result.cacheRoot}，已重置目录数: ${result.removed}，自动解占用恢复: ${autoRecovered}，终止进程: ${killedProcesses}`,
-          "ok"
-        );
-      }
-
-      const unlockedBy = Array.isArray(result.unlockedBy) ? result.unlockedBy : [];
-      unlockedBy.slice(0, 5).forEach((proc) => {
-        appendLog(
-          `已结束占用进程: ${proc.name || "unknown"} (PID ${proc.pid || "?"})`,
-          "ok"
-        );
-      });
+      const message = skippedList.length
+        ? `已清理 ${result.removed} 个目录，跳过 ${skippedList.length} 项。请关闭占用文件的程序后重试。首项为 ${skippedList[0].path}`
+        : "缓存清理完成。";
+      setActionFeedback(message, skippedList.length ? "error" : "success", 2200);
     } else {
       setActionFeedback(result?.error || "清理缓存失败。", "error", 2600);
       appendLog(result?.error || "清理缓存失败。", "error");
@@ -982,269 +800,116 @@ async function clearCache() {
   }
 }
 
-async function init() {
-  const isConfigPage = Boolean(document.getElementById("tab-basic"));
-  const isOutputPage = Boolean(dom.logOutput);
+function reportError(action, error) {
+  const message = `${action}: ${error.message}`;
+  setActionFeedback(message, "error");
+  appendLog(message, "error");
+}
 
-  if (dom.appVersion) {
-    try {
-      const version = await window.builderApi.getAppVersion();
-      dom.appVersion.textContent = `v${String(version || "").trim() || "未知"}`;
-    } catch (error) {
-      dom.appVersion.textContent = "v未知";
-    }
-  }
-
-  const saved = await window.builderApi.loadSettings();
-  if (isConfigPage) {
-    applyStateToForm(saved);
-    const presetFromSaved = saved && saved.buildPreset ? saved.buildPreset : "release";
-    if (!saved || !saved.compression) {
-      applyBuildPreset(presetFromSaved, "initial");
-    } else {
-      setPresetHint(presetFromSaved);
-      syncTargetDependentControls();
-    }
-    refreshRuntimeVersionOptions().catch(() => {
-      if (dom.runtimeVersionsHint) {
-        dom.runtimeVersionsHint.textContent = "版本自动更新暂不可用，已保留内置候选。";
-      }
-    });
-  }
-  resetProgressView();
-  setActionFeedback("准备就绪。", "success", 1500);
-
-  window.builderApi.onLog((line) => {
-    appendLog(line);
+function bindAction(button, action, failure) {
+  button?.addEventListener("click", async () => {
+    try { await action(); }
+    catch (error) { reportError(failure, error); }
   });
+}
 
-  window.builderApi.onStatus((payload) => {
-    applyStatusPayload(payload);
-  });
-
-  if (dom.pickProjectBtn) {
-    dom.pickProjectBtn.addEventListener("click", () => {
-      pickDirectory("projectDir", window.builderApi.pickProjectDir).then(() => {
-        loadProjectDefaults().catch((error) => {
-          appendLog(`读取项目信息失败: ${error.message}`, "error");
-        });
-      }).catch((error) => setActionFeedback(`选择目录失败: ${error.message}`, "error"));
-    });
-  }
-
-  if (dom.pickOutputBtn) {
-    dom.pickOutputBtn.addEventListener("click", () => {
-      pickDirectory("outputDir", window.builderApi.pickOutputDir).catch((error) => setActionFeedback(`选择目录失败: ${error.message}`, "error"));
-    });
-  }
-
-  if (dom.pickWinIconBtn) {
-    dom.pickWinIconBtn.addEventListener("click", () => {
-      pickIcon("winIcon", ["ico", "png"]).catch((error) => setActionFeedback(`选择图标失败: ${error.message}`, "error"));
-    });
-  }
-
-  if (dom.pickLinuxIconBtn) {
-    dom.pickLinuxIconBtn.addEventListener("click", () => {
-      pickIcon("linuxIcon", ["png", "svg"]).catch((error) => setActionFeedback(`选择图标失败: ${error.message}`, "error"));
-    });
-  }
-
-  if (dom.pickMacIconBtn) {
-    dom.pickMacIconBtn.addEventListener("click", () => {
-      pickIcon("macIcon", ["icns", "png"]).catch((error) => setActionFeedback(`选择图标失败: ${error.message}`, "error"));
-    });
-  }
-
-  if (dom.applyPresetBtn) {
-    dom.applyPresetBtn.addEventListener("click", () => {
-      const presetKey = dom.buildPreset ? dom.buildPreset.value : "release";
-      applyBuildPreset(presetKey, "manual");
-    });
-  }
-
-  if (dom.buildPreset) {
-    dom.buildPreset.addEventListener("change", () => {
-      setPresetHint(dom.buildPreset.value);
-    });
-  }
-
-  [
-    "electronVersion",
-    "chromiumVersion",
-    "nodeVersion",
-    "clearRuntimeOverridesAfterBuild",
-  ].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) {
-      return;
-    }
-
-    const eventName = el.type === "checkbox" ? "change" : "blur";
-    el.addEventListener(eventName, () => {
-      saveRuntimeOverridesSnapshot().catch((error) => {
-        appendLog(`运行时高级控制自动保存失败: ${error.message}`, "error");
-      });
-    });
-  });
-
-  if (dom.chooseHostPlatformBtn) {
-    dom.chooseHostPlatformBtn.addEventListener("click", () => {
-      const hostKey = getCurrentHostTargetKey();
-      if (dom.targetWindows) {
-        dom.targetWindows.checked = hostKey === "targetWindows";
-      }
-      if (dom.targetLinux) {
-        dom.targetLinux.checked = hostKey === "targetLinux";
-      }
-      if (dom.targetMac) {
-        dom.targetMac.checked = hostKey === "targetMac";
-      }
-      syncTargetDependentControls();
-      setActionFeedback("已切换为仅当前系统平台。", "success", 2000);
-    });
-  }
-
-  if (dom.chooseAllPlatformsBtn) {
-    dom.chooseAllPlatformsBtn.addEventListener("click", () => {
-      if (dom.targetWindows) {
-        dom.targetWindows.checked = true;
-      }
-      if (dom.targetLinux) {
-        dom.targetLinux.checked = true;
-      }
-      if (dom.targetMac) {
-        dom.targetMac.checked = true;
-      }
-      syncTargetDependentControls();
-      setActionFeedback("已切换为全平台构建。", "success", 2000);
-    });
-  }
-
-  [dom.targetWindows, dom.targetLinux, dom.targetMac].forEach((el) => {
-    if (!el) {
-      return;
-    }
-    el.addEventListener("change", () => {
-      syncTargetDependentControls();
-    });
-  });
-
-  const platformTypeBindings = [
-    { targetCheckbox: dom.targetWindows, targetSelect: dom.winTargets },
-    { targetCheckbox: dom.targetLinux, targetSelect: dom.linuxTargets },
-    { targetCheckbox: dom.targetMac, targetSelect: dom.macTargets },
+function bindOutputActions() {
+  const unsubscribe = [
+    window.builderApi.onLog((line) => appendLog(line)),
+    window.builderApi.onStatus(applyStatusPayload),
   ];
+  window.addEventListener?.("pagehide", () => {
+    unsubscribe.forEach((off) => off());
+    clearTimeout(actionFeedbackTimer);
+  }, { once: true });
+  bindAction(dom.buildBtn, runBuild, "打包失败");
+  bindAction(dom.cancelBuildBtn, cancelBuild, "取消失败");
+  bindAction(dom.clearLogBtn, clearLog, "清空日志失败");
+  bindAction(dom.goConfigPageBtn, () => { window.location.href = "./index.html"; }, "返回失败");
+  resetProgressView();
+}
 
-  platformTypeBindings.forEach(({ targetCheckbox, targetSelect }) => {
-    if (!targetCheckbox || !targetSelect) {
-      return;
-    }
+function bindConfigActions() {
+  bindAction(dom.pickProjectBtn, async () => {
+    if (await pickDirectory("projectDir", window.builderApi.pickProjectDir)) await loadProjectDefaults();
+  }, "选择或读取项目失败");
+  bindAction(dom.pickOutputBtn, () => pickDirectory("outputDir", window.builderApi.pickOutputDir), "选择目录失败");
+  for (const [button, field, extensions] of [
+    [dom.pickWinIconBtn, "winIcon", ["ico", "png"]],
+    [dom.pickLinuxIconBtn, "linuxIcon", ["png", "svg"]],
+    [dom.pickMacIconBtn, "macIcon", ["icns", "png"]],
+  ]) bindAction(button, () => pickIcon(field, extensions), "选择图标失败");
 
-    targetSelect.addEventListener("change", () => {
-      // Choosing an artifact type implies this platform should be included.
-      if (!targetCheckbox.checked) {
-        targetCheckbox.checked = true;
-      }
+  bindAction(dom.applyPresetBtn, () => applyBuildPreset(dom.buildPreset.value), "应用预设失败");
+  dom.buildPreset?.addEventListener("change", () => setPresetHint(dom.buildPreset.value));
+  for (const id of ["electronVersion", "chromiumVersion", "nodeVersion", "clearRuntimeOverridesAfterBuild"]) {
+    const el = document.getElementById(id);
+    el?.addEventListener(el.type === "checkbox" ? "change" : "blur", () => {
+      saveRuntimeOverridesSnapshot().catch((error) => reportError("运行时配置自动保存失败", error));
+    });
+  }
+
+  const targets = [
+    [dom.targetWindows, dom.winTargets], [dom.targetLinux, dom.linuxTargets], [dom.targetMac, dom.macTargets],
+  ];
+  for (const [checkbox, select] of targets) {
+    checkbox?.addEventListener("change", syncTargetDependentControls);
+    select?.addEventListener("change", () => {
+      checkbox.checked = true;
       syncTargetDependentControls();
     });
-  });
-
-  if (dom.saveConfigBtn) {
-    dom.saveConfigBtn.addEventListener("click", async () => {
-      try {
-        await saveConfig();
-      } catch (error) {
-        setActionFeedback(`保存失败: ${error.message}`, "error");
-        appendLog(`保存失败: ${error.message}`, "error");
-      }
-    });
   }
-
-  if (dom.importConfigBtn) {
-    dom.importConfigBtn.addEventListener("click", () => {
-      importConfig().catch((error) => {
-        setActionFeedback(`导入失败: ${error.message}`, "error", 3000);
-        appendLog(`导入失败: ${error.message}`, "error");
-      });
-    });
+  function choosePlatforms(all) {
+    const host = getCurrentHostTargetKey();
+    for (const [checkbox] of targets) checkbox.checked = all || checkbox.id === host;
+    syncTargetDependentControls();
+    setActionFeedback(all ? "已切换为全平台构建。" : "已切换为仅当前系统平台。", "success", 2000);
   }
-
-  if (dom.exportConfigBtn) {
-    dom.exportConfigBtn.addEventListener("click", () => {
-      exportConfig().catch((error) => {
-        setActionFeedback(`导出失败: ${error.message}`, "error", 3000);
-        appendLog(`导出失败: ${error.message}`, "error");
-      });
-    });
-  }
-
-  if (dom.resetConfigBtn) {
-    dom.resetConfigBtn.addEventListener("click", () => {
-      resetConfig().catch((error) => {
-        setActionFeedback(`重置失败: ${error.message}`, "error", 3000);
-        appendLog(`重置失败: ${error.message}`, "error");
-      });
-    });
-  }
-
-  if (dom.loadProjectDefaultsBtn) {
-    dom.loadProjectDefaultsBtn.addEventListener("click", async () => {
-      try {
-        await loadProjectDefaults();
-      } catch (error) {
-        setActionFeedback(`读取项目信息失败: ${error.message}`, "error");
-        appendLog(`读取项目信息失败: ${error.message}`, "error");
-      }
-    });
-  }
-
-  if (dom.clearCacheBtn) {
-    dom.clearCacheBtn.addEventListener("click", () => {
-      clearCache().catch((error) => {
-        setActionFeedback(`清理缓存失败: ${error.message}`, "error");
-        appendLog(`清理缓存失败: ${error.message}`, "error");
-      });
-    });
-  }
-
-  if (dom.buildBtn && isOutputPage) {
-    dom.buildBtn.addEventListener("click", runBuild);
-  }
-
-  if (dom.cancelBuildBtn && isOutputPage) {
-    dom.cancelBuildBtn.addEventListener("click", () => {
-      cancelBuild().catch((error) => {
-        appendLog(`取消失败: ${error.message}`, "error");
-      });
-    });
-  }
-
-  if (dom.clearLogBtn && dom.logOutput) {
-    dom.clearLogBtn.addEventListener("click", () => {
-      dom.logOutput.textContent = "等待开始...";
-      dom.logOutput.classList.remove("status-error", "status-ok");
-      if (!isBuilding) resetProgressView();
-      setActionFeedback("日志已清空。", "success", 1400);
-    });
-  }
-
-  if (dom.goOutputPageBtn) {
-    dom.goOutputPageBtn.addEventListener("click", async () => {
-      try {
-        await saveConfig();
-      } catch (error) {
-        setActionFeedback(`自动保存失败: ${error.message}`, "error");
-        return;
-      }
+  bindAction(dom.chooseHostPlatformBtn, () => choosePlatforms(false), "切换平台失败");
+  bindAction(dom.chooseAllPlatformsBtn, () => choosePlatforms(true), "切换平台失败");
+  bindAction(dom.loadProjectDefaultsBtn, loadProjectDefaults, "读取项目信息失败");
+  const actions = [
+    [dom.saveConfigBtn, saveConfig, "保存失败"], [dom.importConfigBtn, importConfig, "导入失败"],
+    [dom.exportConfigBtn, exportConfig, "导出失败"], [dom.resetConfigBtn, resetConfig, "重置失败"],
+    [dom.clearCacheBtn, clearCache, "清理缓存失败"],
+    [dom.goOutputPageBtn, async () => {
+      await saveConfig();
       window.location.href = "./output.html";
-    });
+    }, "自动保存失败"],
+  ];
+  for (const [button, action, failure] of actions) {
+    bindAction(button, async () => {
+      actions.forEach(([item]) => { if (item) item.disabled = true; });
+      try { await action(); }
+      finally { actions.forEach(([item]) => { if (item) item.disabled = false; }); }
+    }, failure);
   }
+}
 
-  if (dom.goConfigPageBtn) {
-    dom.goConfigPageBtn.addEventListener("click", () => {
-      window.location.href = "./index.html";
-    });
+async function init() {
+  if (dom.appVersion) {
+    window.builderApi.getAppVersion().then((version) => {
+      dom.appVersion.textContent = `v${String(version || "").trim() || "未知"}`;
+    }).catch(() => { dom.appVersion.textContent = "v未知"; });
+  }
+  if (dom.logOutput) {
+    bindOutputActions();
+    return;
+  }
+  if (!document.getElementById("tab-basic")) return;
+  refreshRuntimeVersionOptions().catch(() => {
+    if (dom.runtimeVersionsHint) dom.runtimeVersionsHint.textContent = "版本自动更新暂不可用，已保留内置候选。";
+  });
+  // 初始读取结束前禁止编辑，避免迟到的配置覆盖输入。配置损坏时仍可重置。
+  document.body.inert = true;
+  try {
+    const saved = await window.builderApi.loadSettings();
+    if (!saved?.compression) applyBuildPreset(saved?.buildPreset || "release", "initial");
+    applyStateToForm(saved);
+    setActionFeedback("准备就绪。", "success", 1500);
+  } finally {
+    document.body.inert = false;
+    bindConfigActions();
   }
 }
 

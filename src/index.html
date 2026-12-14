@@ -37,19 +37,19 @@
           <div id="tab-basic" class="tab-content active">
             <h3 class="section-title">基础路径</h3>
             <div class="field-row path-field">
-              <label for="projectDir">Electron 项目目录</label>
+              <label for="projectDir">项目目录</label>
               <div class="input-with-btn">
                 <input id="projectDir" type="text" placeholder="选择 Electron 项目或纯 HTML 目录" aria-describedby="projectDirHelp" />
-                <button id="pickProjectBtn" type="button">浏览</button>
+                <button id="pickProjectBtn" aria-label="浏览项目目录" type="button">浏览</button>
                 <button id="loadProjectDefaultsBtn" type="button" class="secondary inspect-button">读取项目信息</button>
               </div>
-              <p id="projectDirHelp" class="field-help">纯 HTML 目录无需 package.json。</p>
+              <p id="projectDirHelp" class="field-help">纯 HTML 目录无需 package.json。仅打包可信项目，安装脚本和构建钩子会在本机执行。</p>
             </div>
             <div class="field-row path-field">
               <label for="outputDir">打包输出目录</label>
               <div class="input-with-btn">
                 <input id="outputDir" type="text" placeholder="默认为 release 文件夹" />
-                <button id="pickOutputBtn" type="button">浏览</button>
+                <button id="pickOutputBtn" aria-label="浏览输出目录" type="button">浏览</button>
               </div>
             </div>
             <h3 class="section-title">应用信息</h3>
@@ -120,7 +120,8 @@
                 <label for="electronVersion">Electron 版本</label>
                 <input id="electronVersion" type="text" data-options="electronVersionOptions" placeholder="选择或输入，如 44.3.0；留空优先使用项目版本" />
                 <datalist id="electronVersionOptions">
-                  <option value="44.3.0" label="最新稳定版"></option>
+                  <option value="44.12.2" label="内置运行时"></option>
+                  <option value="44.3.0" label="历史兼容版本"></option>
                   <option value="43.6.0" label="上一稳定主版本"></option>
                   <option value="42.11.3" label="维护版本"></option>
                   <option value="41.10.7" label="历史兼容版本"></option>
@@ -132,6 +133,7 @@
                 <label for="chromiumVersion">Chromium 版本覆盖 (高级)</label>
                 <input id="chromiumVersion" type="text" data-options="chromiumVersionOptions" placeholder="选择或输入，如 152.0.7977.78，可留空" />
                 <datalist id="chromiumVersionOptions">
+                  <option value="152.0.7977.169" label="Electron 44.12.2 内置"></option>
                   <option value="152.0.7977.78" label="Electron 44.3.0 内置"></option>
                   <option value="150.0.7871.250" label="Electron 43.6.0 内置"></option>
                   <option value="148.0.7778.280" label="Electron 42.11.3 内置"></option>
@@ -145,7 +147,8 @@
                 <input id="nodeVersion" type="text" data-options="nodeVersionOptions" placeholder="选择或输入，如 24.21.0，可留空" />
                 <datalist id="nodeVersionOptions">
                   <option value="26.8.1" label="最新 Current"></option>
-                  <option value="24.21.0" label="最新 LTS (Krypton)"></option>
+                  <option value="24.23.0" label="Electron 44.12.2 内置"></option>
+                  <option value="24.21.0" label="LTS (Krypton)"></option>
                   <option value="24.20.0" label="Electron 44/43 内置"></option>
                   <option value="24.19.0" label="Electron 42 内置"></option>
                   <option value="24.18.0" label="Electron 41 内置"></option>
@@ -203,14 +206,14 @@
                       <select id="winTargets">
                         <option value="" disabled>-- 请选择 Windows 产物 --</option>
                         <option value="nsis" selected>nsis - 标准安装程序 (默认)</option>
-                        <option value="portable">portable - 绿色单文件版</option>
+                        <option value="portable">portable - 自解压后手动启动</option>
                         <option value="nsis, portable">nsis + portable (同时产出)</option>
                         <option value="zip">zip - 免安装纯压缩包</option>
                         <option value="nsis, zip">nsis + zip (同时产出)</option>
                       </select>
                     </div>
                     <div class="field-row checkbox-row">
-                      <label for="winPortable">额外输出 portable 便携版</label>
+                      <label for="winPortable">额外输出 portable 自解压包</label>
                       <input id="winPortable" type="checkbox" />
                     </div>
                   </div>
@@ -254,6 +257,7 @@
                         <option value="AppImage" selected>AppImage - 通用运行版 (默认推荐)</option>
                         <option value="deb">deb - Debian/Ubuntu/UOS 系</option>
                         <option value="rpm">rpm - CentOS/Fedora/RHEL 系</option>
+                        <option value="AppImage, deb">AppImage + deb</option>
                         <option value="AppImage, deb, rpm">完全打包 (包含以上三种)</option>
                       </select>
                     </div>
@@ -331,8 +335,8 @@
             <h3 class="section-title">主窗口设置</h3>
             <div class="grid three-col">
               <div class="field-row"><label for="windowTitle">窗口标题</label><input id="windowTitle" type="text" placeholder="例如：我的主页程序" /></div>
-              <div class="field-row"><label for="windowWidth">初始宽度 (px)</label><input id="windowWidth" type="text" placeholder="如：1280" /></div>
-              <div class="field-row"><label for="windowHeight">初始高度 (px)</label><input id="windowHeight" type="text" placeholder="如：800" /></div>
+              <div class="field-row"><label for="windowWidth">初始宽度 (px)</label><input id="windowWidth" type="text" inputmode="numeric" placeholder="如：1280" /></div>
+              <div class="field-row"><label for="windowHeight">初始高度 (px)</label><input id="windowHeight" type="text" inputmode="numeric" placeholder="如：800" /></div>
             </div>
             <div class="grid four-col">
               <label><input id="windowShowMenuBar" type="checkbox" checked /> 显示原生菜单栏</label>
@@ -348,15 +352,15 @@
             <div class="grid three-col icon-grid">
               <div class="field-row">
                 <label for="winIcon">Windows 图标 (.ico / .png)</label>
-                <div class="input-with-btn"><input id="winIcon" type="text" placeholder="留空使用 Electron 默认" /><button id="pickWinIconBtn" type="button">浏览</button></div>
+                <div class="input-with-btn"><input id="winIcon" type="text" placeholder="留空使用 Electron 默认" /><button id="pickWinIconBtn" aria-label="浏览Windows 图标" type="button">浏览</button></div>
               </div>
               <div class="field-row">
                 <label for="linuxIcon">Linux 图标 (.png / .svg)</label>
-                <div class="input-with-btn"><input id="linuxIcon" type="text" placeholder="支持 png | 建议 512x512" /><button id="pickLinuxIconBtn" type="button">浏览</button></div>
+                <div class="input-with-btn"><input id="linuxIcon" type="text" placeholder="支持 png | 建议 512x512" /><button id="pickLinuxIconBtn" aria-label="浏览Linux 图标" type="button">浏览</button></div>
               </div>
               <div class="field-row">
                 <label for="macIcon">macOS 图标 (.icns / .png)</label>
-                <div class="input-with-btn"><input id="macIcon" type="text" placeholder="选择 .icns 或 .png 图标" /><button id="pickMacIconBtn" type="button">浏览</button></div>
+                <div class="input-with-btn"><input id="macIcon" type="text" placeholder="选择 .icns 或 .png 图标" /><button id="pickMacIconBtn" aria-label="浏览macOS 图标" type="button">浏览</button></div>
               </div>
             </div>
           </div>

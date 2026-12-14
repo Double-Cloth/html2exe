@@ -19,6 +19,7 @@ function loadMain(t) {
     console, Buffer, URL, AbortController, fetch, process, setTimeout, clearTimeout,
     __dirname: repoRoot,
     require(request) {
+      if (request === "./src/main/build") return context;
       if (request !== "electron") return projectRequire(request);
       return {
         app: {
@@ -32,6 +33,16 @@ function loadMain(t) {
     },
   });
   vm.runInContext(fs.readFileSync(path.join(repoRoot, "main.js"), "utf8"), context);
+  const cache = vm.runInContext("cache", context);
+  const workspace = require("../src/main/workspace");
+  Object.assign(context, require("../src/main/processes"), require("../src/main/files"), require("../src/main/icons"),
+    require("../src/config"), require("../src/main/project"), require("../src/main/build-config"), require("../src/main/settings"), {
+      executeBuild: require("../src/main/build").executeBuild,
+      readSettings: () => vm.runInContext("settingsStore.load()", context),
+      cleanupLegacyTempArtifacts: () => require("../src/main/cache").cleanupLegacyTempArtifacts(cache),
+      prepareWorkspaceForBuild: (form, log) => workspace.prepareWorkspaceForBuild(form, log, undefined, undefined, cache.paths.builderTemp),
+      normalizeHtmlOnlyFilesGlobs: workspace.normalizeHtmlOnlyFilesGlobs,
+    });
   context.__webContents = webContents;
   vm.runInContext("mainWindow = { webContents: __webContents }", context);
   return { context, handlers, root, appEvents };
@@ -62,7 +73,7 @@ test("准备失败时删除尚未返回的临时工程", async (t) => {
   fs.mkdirSync(source);
   fs.writeFileSync(path.join(source, "index.html"), "<h1>测试</h1>");
   await assert.rejects(context.prepareWorkspaceForBuild({ projectDir: source, winIcon: "missing.ico" }, () => {}), /复制图标失败/);
-  const tempRoot = vm.runInContext("CACHE_PATHS.builderTemp", context);
+  const tempRoot = vm.runInContext("cache.paths.builderTemp", context);
   assert.deepEqual(fs.readdirSync(tempRoot), []);
 });
 
@@ -79,20 +90,22 @@ test("取消仅终止本次构建拥有的进程树", async (t) => {
   const { context, handlers, root } = loadMain(t);
   const ready = path.join(root, "ready");
   context.executeBuild = async (_form, _log, _status, session) => {
-    await context.runCommandCapture(process.execPath, ["-e", `require('node:fs').writeFileSync(${JSON.stringify(ready)}, 'ok'); setInterval(() => {}, 1000)`], { buildSession: session });
+    await context.runCommandCapture(process.execPath, ["-e", `require('node:fs').writeFileSync(${JSON.stringify(ready)}, 'ok'); setTimeout(() => process.exit(1), 15000)`], { buildSession: session });
     context.assertBuildNotCanceled(session);
   };
   const build = context.runBuild({ projectDir: repoRoot, targetWindows: true });
   const deadline = Date.now() + 5000;
   while (!fs.existsSync(ready) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20));
   assert.ok(fs.existsSync(ready));
+  const cancelStarted = Date.now();
   assert.equal((await handlers.get("builder:cancel")()).success, true);
   assert.equal((await build).canceled, true);
+  assert.ok(Date.now() - cancelStarted < 10000, "应主动终止子进程，不能等待其自行退出");
 });
 
 test("缓存清理只枚举应用自己的临时目录", async (t) => {
   const { context, root } = loadMain(t);
-  const tempRoot = vm.runInContext("CACHE_PATHS.builderTemp", context);
+  const tempRoot = vm.runInContext("cache.paths.builderTemp", context);
   const owned = path.join(tempRoot, "electron-html-pack-stale");
   const unrelated = path.join(root, "electron-html-pack-unrelated");
   fs.mkdirSync(owned);

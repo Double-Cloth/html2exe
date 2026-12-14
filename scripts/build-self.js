@@ -5,7 +5,7 @@ const path = require("node:path");
 const { validatePortableTemplate } = require("./portable-template");
 
 const PROJECT_ROOT = path.resolve(__dirname, "..");
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { assertInsideAllowedRoots, rmWithRetry, isLockRelatedError } = require("../src/main/files");
 
 function resolveLocalBuilderCliPath() {
   return require.resolve("electron-builder/cli.js", { paths: [PROJECT_ROOT] });
@@ -38,7 +38,7 @@ function shouldPatchPortableTemplate(argv = [], platform = process.platform) {
 }
 
 function getPreBuildCleanupTargets(argv = [], platform = process.platform, projectRoot = PROJECT_ROOT) {
-  if (!shouldPatchPortableTemplate(argv, platform)) {
+  if (hasOutputOverride(argv) || !shouldPatchPortableTemplate(argv, platform)) {
     return [];
   }
 
@@ -84,6 +84,7 @@ function createBuildInvocation(argv = [], options = {}) {
   }
 
   const selfBuildOutputRoot = resolveSelfBuildOutputRoot(options);
+  if (!buildId || buildId === "." || buildId === ".." || path.basename(buildId) !== buildId) throw new Error("自打包临时目录名称无效。");
   const outputDir = path.join(selfBuildOutputRoot, buildId);
 
   return {
@@ -95,58 +96,17 @@ function createBuildInvocation(argv = [], options = {}) {
   };
 }
 
-function isPathInsideAllowedRoot(targetPath, rootPath) {
-  const resolvedRoot = path.resolve(rootPath);
-  const resolvedTarget = path.resolve(targetPath);
-  const relative = path.relative(resolvedRoot, resolvedTarget);
-  return Boolean(relative && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
-}
-
-function assertInsideAllowedRoots(targetPath, roots) {
-  const resolvedTarget = path.resolve(targetPath);
-  if (!roots.some((rootPath) => isPathInsideAllowedRoot(resolvedTarget, rootPath))) {
-    throw new Error(`拒绝清理允许目录外的路径: ${resolvedTarget}`);
-  }
-}
-
-async function resolvePhysicalPath(targetPath) {
-  try { return await fs.realpath(targetPath); }
-  catch (error) {
-    if (error.code !== "ENOENT") throw error;
-    const parent = path.dirname(targetPath);
-    if (parent === targetPath) throw error;
-    return path.join(await resolvePhysicalPath(parent), path.basename(targetPath));
-  }
-}
-
 async function removePathWithRetry(targetPath, options = {}) {
   const roots = [
     options.projectRoot || PROJECT_ROOT,
     ...(options.allowedRoots || []),
   ];
-  assertInsideAllowedRoots(targetPath, roots);
-  const physicalTarget = await resolvePhysicalPath(path.resolve(targetPath));
-  const physicalRoots = await Promise.all(roots.map((root) => resolvePhysicalPath(path.resolve(root))));
-  assertInsideAllowedRoots(physicalTarget, physicalRoots);
-
-  const attempts = options.attempts || 6;
-  const retryDelayMs = options.retryDelayMs || 500;
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    try {
-      await fs.rm(targetPath, { recursive: true, force: true });
-      return;
-    } catch (error) {
-      if (!["EPERM", "EBUSY", "ENOTEMPTY"].includes(error && error.code)) {
-        throw error;
-      }
-      if (attempt === attempts) {
-        throw new Error(
-          `无法清理旧的 Windows 构建目录: ${targetPath}\n` +
-            "请关闭正在运行的 html2exe.exe / Electron 进程、资源管理器预览窗口或杀毒软件占用后重试。"
-        );
-      }
-      await delay(retryDelayMs);
-    }
+  await assertInsideAllowedRoots(targetPath, roots);
+  try {
+    await rmWithRetry(targetPath, { recursive: true, force: true }, (options.attempts || 6) - 1, options.retryDelayMs ?? 150);
+  } catch (error) {
+    if (!isLockRelatedError(error)) throw error;
+    throw new Error(`无法清理旧的 Windows 构建目录: ${targetPath}\n请关闭占用文件的程序后重试。`, { cause: error });
   }
 }
 

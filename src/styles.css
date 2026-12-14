@@ -176,7 +176,7 @@ input[type="checkbox"]:disabled::after { border-color: var(--muted); }
 .os-body .field-row + .field-row { margin-top: var(--space-md); }
 .actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); flex-shrink: 0; min-height: 76px; padding: var(--space-md) var(--space-xl); border-top: 1px solid var(--hairline); background: var(--canvas); }
 .actions > button { flex-shrink: 0; }
-.action-feedback { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.action-feedback { max-height: 6em; overflow-y: auto; display: flex; align-items: safe center; gap: var(--space-xs); min-width: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .action-feedback::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted-soft); flex-shrink: 0; }
 .action-feedback:empty::before { display: none; }
 .action-feedback.success::before { background: var(--success); }
@@ -230,7 +230,7 @@ html[data-page-hidden="true"] *, html[data-page-hidden="true"] *::before, html[d
 .step-item:not(:last-child)::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 3px; width: 1px; background: var(--surface-cream-strong); }
 .step-item .dot { width: 20px; height: 20px; margin-top: 1px; border: 1px solid var(--muted-soft); border-radius: 50%; position: relative; grid-row: span 2; }
 .step-item .title { color: var(--body); font-size: 13px; font-weight: 500; }
-.step-item .detail { margin-top: var(--space-xxs); font-size: 12px; line-height: 1.6; color: var(--body); overflow-wrap: anywhere; }
+.step-item .detail { max-height: 6.4em; overflow: auto; margin-top: var(--space-xxs); font-size: 12px; line-height: 1.6; color: var(--body); overflow-wrap: anywhere; }
 .step-item.running .dot { border-color: var(--primary); }
 .step-item.running .dot::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--primary); }
 .step-item.done .dot { border-color: var(--body-strong); background: var(--body-strong); }

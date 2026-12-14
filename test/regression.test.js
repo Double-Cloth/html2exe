@@ -201,7 +201,14 @@ test("配置导航支持键盘切换并同步可访问状态，保留未保存�
   assert.equal(productName.value, "尚未保存的应用名称");
 });
 
-function loadMainContext() {
+const mainModules = {
+  ...require("../src/main/icons"), ...require("../src/main/toolchain"), ...require("../src/main/project"),
+  ...require("../src/main/build-config"), ...require("../src/main/settings"), ...require("../src/main/versions"),
+};
+
+function loadMainContext(t) {
+  const root = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "html2exe-ipc-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const handlers = new Map();
   const webContents = { mainFrame: { url: require("node:url").pathToFileURL(path.join(repoRoot, "src", "index.html")).href } };
   const dialog = {};
@@ -216,8 +223,8 @@ function loadMainContext() {
       if (request === "electron") {
         return {
           app: {
-            isPackaged: false,
-            getPath: (name) => path.join(repoRoot, ".test-cache", name),
+            isPackaged: true,
+            getPath: () => root,
             getVersion: () => "2.0.5",
             setPath: () => {},
             getName: () => "html2exe",
@@ -240,6 +247,7 @@ function loadMainContext() {
   vm.runInContext(fs.readFileSync(path.join(repoRoot, "main.js"), "utf-8"), context);
   context.__webContents = webContents;
   vm.runInContext("mainWindow = { webContents: __webContents }", context);
+  context.cleanupLegacyTempArtifacts = () => vm.runInContext("cleanupLegacyTempArtifacts(cache)", context);
   context.__handlers = handlers;
   context.__dialog = dialog;
   return context;
@@ -347,7 +355,7 @@ test("按钮忙碌状态结束后会恢复原始图标和文案", () => {
 });
 
 test("默认 macOS 图标不会回退到 PNG 文件", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   const defaults = context.getDefaultFormSettings();
 
@@ -355,7 +363,7 @@ test("默认 macOS 图标不会回退到 PNG 文件", () => {
 });
 
 test("官方运行时版本数据会转换为最新候选并过滤预发布版本", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const options = context.createRuntimeVersionOptions(
     [
       { version: "45.0.0-alpha.1", chrome: "155.0.1.2", node: "24.21.0" },
@@ -412,7 +420,7 @@ test("渲染层自动更新版本候选时不会改写版本输入框", () => {
 });
 
 test("默认 Windows 图标直接使用有效 ICO 文件", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const defaults = context.getDefaultFormSettings();
 
   assert.ok(defaults.winIcon.toLowerCase().endsWith(".ico"));
@@ -420,7 +428,7 @@ test("默认 Windows 图标直接使用有效 ICO 文件", () => {
 });
 
 test("PNG 转换后的 Windows ICO 包含完整的多尺寸目录", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const sizes = [16, 24, 32, 48, 64, 128, 256];
   const frames = sizes.map((size) => {
@@ -443,7 +451,7 @@ test("PNG 转换后的 Windows ICO 包含完整的多尺寸目录", () => {
 });
 
 test("Windows 图标路径失效时停止构建而不是静默使用默认图标", async () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const missingIcon = path.join(repoRoot, ".test-cache", "missing-icon.ico");
 
   await assert.rejects(
@@ -453,7 +461,7 @@ test("Windows 图标路径失效时停止构建而不是静默使用默认图标
 });
 
 test("开发环境可以定位随项目安装的 rcedit", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const rceditPath = context.resolveBundledRceditBinaryPath();
 
   assert.ok(rceditPath, "应能定位 rcedit.exe");
@@ -462,7 +470,7 @@ test("开发环境可以定位随项目安装的 rcedit", () => {
 });
 
 test("配置导出格式可以完整解析并保留字段", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const exported = context.createSettingsExport({
     productName: "示例应用",
     asar: true,
@@ -477,7 +485,7 @@ test("配置导出格式可以完整解析并保留字段", () => {
 });
 
 test("配置导入会拒绝不受支持的嵌套值", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   assert.throws(
     () => context.parseSettingsExport(JSON.stringify({ productName: { nested: true } })),
@@ -485,8 +493,8 @@ test("配置导入会拒绝不受支持的嵌套值", () => {
   );
 });
 
-test("配置导入导出 IPC 可以完成 JSON 文件往返", async () => {
-  const context = loadMainContext();
+test("配置导入导出 IPC 可以完成 JSON 文件往返", async (t) => {
+  const context = loadMainContext(t);
   const tempDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "html2exe-config-test-"));
   const configPath = path.join(tempDir, "shared-config.json");
 
@@ -540,8 +548,8 @@ test("重置表单会恢复默认预设并应用主进程动态默认值", () =>
   assert.equal(electronVersion.value, "44.3.0");
 });
 
-test("历史临时目录枚举失败时返回空清理结果", async () => {
-  const context = loadMainContext();
+test("历史临时目录枚举失败时返回空清理结果", async (t) => {
+  const context = loadMainContext(t);
   const fsp = require("node:fs/promises");
   const originalReaddir = fsp.readdir;
   fsp.readdir = async () => {
@@ -563,7 +571,7 @@ test("历史临时目录枚举失败时返回空清理结果", async () => {
 });
 
 test("Windows portable target uses a stable same-name unpack directory", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   const config = context.buildTargetConfig({
     productName: "我的 应用",
@@ -579,7 +587,7 @@ test("Windows portable target uses a stable same-name unpack directory", () => {
 });
 
 test("Windows portable unpack directory avoids reserved device names", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   const config = context.buildTargetConfig({
     executableName: "CON",
@@ -595,7 +603,7 @@ test("Windows portable unpack directory avoids reserved device names", () => {
 });
 
 test("Windows publisher name is emitted under signtool options", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   const config = context.buildTargetConfig({
     publisherName: "Acme Corp",
@@ -611,7 +619,7 @@ test("Windows publisher name is emitted under signtool options", () => {
 });
 
 test("custom organization is emitted as author metadata object", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   const config = context.buildTargetConfig({
     version: "1.2.3",
@@ -632,14 +640,14 @@ test("custom organization is emitted as author metadata object", () => {
 });
 
 test("纯 HTML Windows 构建会把页面公司名和版本写入解压后的主程序", async () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const hookModule = { exports: {} };
   let invocation = null;
   const fakeFs = {
     existsSync: () => true,
   };
 
-  vm.runInNewContext(context.createHtmlOnlyAfterPackHookContent(), {
+  vm.runInNewContext(fs.readFileSync(path.join(repoRoot, "src/main/html-after-pack.cjs"), "utf8"), {
     console: { log: () => {} },
     module: hookModule,
     process: {
@@ -704,7 +712,7 @@ test("纯 HTML Windows 构建会把页面公司名和版本写入解压后的主
 });
 
 test("Linux package metadata includes homepage, author email, and maintainer", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   const config = context.buildTargetConfig({
     version: "1.2.3",
@@ -727,7 +735,7 @@ test("Linux package metadata includes homepage, author email, and maintainer", (
 });
 
 test("FPM targets receive reserved placeholder metadata when optional fields are blank", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const logs = [];
 
   const normalized = context.normalizeLinuxPackageMetadata(
@@ -751,7 +759,7 @@ test("FPM targets receive reserved placeholder metadata when optional fields are
 });
 
 test("FPM targets preserve manifest homepage and author email", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const logs = [];
 
   const normalized = context.normalizeLinuxPackageMetadata(
@@ -778,7 +786,7 @@ test("FPM targets preserve manifest homepage and author email", () => {
 });
 
 test("Windows builds reject FPM Linux targets before electron-builder starts", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   assert.throws(
     () =>
@@ -798,7 +806,7 @@ test("Windows builds reject FPM Linux targets before electron-builder starts", (
 });
 
 test("Windows builds accept FPM targets when a custom executable exists", () => {
-  const context = loadMainContext();
+  const context = mainModules;
 
   assert.doesNotThrow(() =>
     context.assertFpmAvailableForBuild(
@@ -816,7 +824,7 @@ test("Windows builds accept FPM targets when a custom executable exists", () => 
 });
 
 test("FPM preflight does not affect non-FPM or native Linux builds", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const missingCommand = () => false;
 
   assert.doesNotThrow(() =>
@@ -834,7 +842,7 @@ test("FPM preflight does not affect non-FPM or native Linux builds", () => {
 });
 
 test("portable template patch is only needed for Windows portable builds", () => {
-  const context = loadMainContext();
+  const context = mainModules;
   const config = context.buildTargetConfig({
     productName: "Portable App",
     winTargets: "portable",
@@ -871,7 +879,6 @@ test("portable template patch is only needed for Windows portable builds", () =>
 });
 
 test("persistent portable NSIS script extracts beside exe and keeps files after exit", () => {
-  const context = loadMainContext();
   const template = [
     "AutoCloseWindow True",
     "RequestExecutionLevel ${REQUEST_EXECUTION_LEVEL}",
@@ -913,7 +920,6 @@ test("persistent portable NSIS script extracts beside exe and keeps files after 
 });
 
 test("persistent portable NSIS patch removes tab-indented exit cleanup", () => {
-  const context = loadMainContext();
   const template = [
     ' StrCpy $INSTDIR "$PLUGINSDIR\\app"',
     " !ifdef UNPACK_DIR_NAME",
@@ -936,7 +942,6 @@ test("persistent portable NSIS patch removes tab-indented exit cleanup", () => {
 });
 
 test("persistent portable NSIS patch tolerates CRLF and blank lines", () => {
-  const context = loadMainContext();
   const template = [
     ' StrCpy $INSTDIR "$PLUGINSDIR\\app"',
     "",
@@ -955,4 +960,71 @@ test("persistent portable NSIS patch tolerates CRLF and blank lines", () => {
   assert.match(patched, /\$EXEDIR\\\$\{UNPACK_DIR_NAME\}/);
   assert.doesNotMatch(patched, /\$TEMP\\\$\{UNPACK_DIR_NAME\}/);
   assert.equal((patched.match(/RMDir \/r \$INSTDIR/g) || []).length, 0);
+});
+
+test("同帧日志合并，清空后不会重新显示排队内容", () => {
+  const context = loadRendererContext();
+  const output = context.__elements.get("logOutput");
+  const frames = [];
+  context.window.requestAnimationFrame = (callback) => frames.push(callback);
+  context.setTimeout = () => 1;
+  context.appendLog("第一行");
+  context.appendLog("第二行");
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.match(output.textContent, /第一行[\s\S]+第二行/);
+  context.appendLog("不应回显");
+  context.clearLog();
+  frames.shift()();
+  assert.equal(output.textContent, "等待开始...");
+  context.appendLog("a".repeat(600000) + "保留末尾");
+  frames.shift()();
+  assert.equal(output.textContent.length, 512 * 1024);
+  assert.ok(output.textContent.endsWith("保留末尾\n"));
+});
+
+test("项目切换时忽略旧的异步回填，取消浏览保持路径", async () => {
+  const context = loadRendererContext();
+  context.setTimeout = () => 1;
+  const project = new FakeElement("projectDir");
+  const product = new FakeElement("productName");
+  context.__elements.set("projectDir", project);
+  context.__elements.set("productName", product);
+  project.value = "A";
+  let finish;
+  context.window.builderApi.inspectProject = () => new Promise((resolve) => { finish = resolve; });
+  const first = context.loadProjectDefaults();
+  project.value = "B";
+  context.window.builderApi.inspectProject = async () => ({ success: true, defaults: { productName: "新值" } });
+  await context.loadProjectDefaults();
+  product.value = "";
+  finish({ success: true, defaults: { productName: "旧值" } });
+  await first;
+  assert.equal(product.value, "");
+  assert.equal(await context.pickDirectory("projectDir", async () => ""), undefined);
+  assert.equal(project.value, "B");
+});
+
+test("导入后持久化失败会恢复原表单", async () => {
+  const context = loadRendererContext();
+  const product = new FakeElement("productName");
+  context.__elements.set("productName", product);
+  product.value = "未保存";
+  context.window.builderApi.importSettings = async () => ({ success: true, settings: { productName: "新值" } });
+  context.window.builderApi.saveSettings = async () => { throw new Error("无法写入"); };
+  await assert.rejects(context.importConfig(), /无法写入/);
+  assert.equal(product.value, "未保存");
+});
+
+test("输出页只读取一次配置，结束后只提交需要清除的版本字段", async () => {
+  const context = loadRendererContext();
+  context.setTimeout = () => 1;
+  const writes = [];
+  context.window.builderApi.loadSettings = async () => ({
+    projectDir: repoRoot, targetWindows: true, clearRuntimeOverridesAfterBuild: true, electronVersion: "44.12.2",
+  });
+  context.window.builderApi.saveSettings = async (value) => { writes.push(value); return { success: true }; };
+  context.window.builderApi.runBuild = async () => ({ success: true, result: { canceled: true } });
+  await context.runBuild();
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ electronVersion: "", chromiumVersion: "", nodeVersion: "" }]);
 });

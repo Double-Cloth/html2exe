@@ -31,7 +31,7 @@ test("npm build defaults to persistent Windows portable output", () => {
 test("内置运行时版本候选与当前 Electron 稳定版本保持同步", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf-8"));
   const indexHtml = fs.readFileSync(path.join(repoRoot, "src", "index.html"), "utf-8");
-  const mainSource = fs.readFileSync(path.join(repoRoot, "main.js"), "utf-8");
+  const mainSource = fs.readFileSync(path.join(repoRoot, "src/main/project.js"), "utf-8");
 
   assert.equal(pkg.devDependencies.electron, "^44.3.0");
   assert.match(mainSource, /return "44\.3\.0";/);

@@ -8,7 +8,10 @@
     "start": "electron .",
     "dev": "electron .",
     "test": "node --test",
-    "build": "node scripts/build-self.js"
+    "build": "node scripts/build-self.js",
+    "test:windows": "node --test integration/windows.js",
+    "check": "node scripts/check.js",
+    "benchmark": "node benchmark/logs.js"
   },
   "keywords": [],
   "author": "",
@@ -57,5 +60,8 @@
     "extraMetadata": {
       "main": "main.js"
     }
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

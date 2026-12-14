@@ -4,7 +4,7 @@
   "private": true,
   "dependencies": {
     "electron-builder": "26.15.3",
-    "npm": "11.21.1",
+    "npm": "11.21.3",
     "rcedit": "4.0.1"
   }
 }

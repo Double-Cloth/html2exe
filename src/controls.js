@@ -80,6 +80,7 @@
 
     let items = [];
     let activeIndex = -1;
+    let choosing = false;
     let query = "";
     let search = "";
     let searchedAt = 0;
@@ -93,11 +94,10 @@
     }
 
     function setActive(index, scroll = true) {
+      list.children[activeIndex]?.classList.remove("is-active");
       activeIndex = index;
-      Array.from(list.children).forEach((row, rowIndex) => {
-        row.classList.toggle("is-active", rowIndex === index);
-      });
       const row = list.children[index];
+      row?.classList.add("is-active");
       if (index >= 0 && row) {
         trigger.setAttribute("aria-activedescendant", row.id);
         if (scroll) row.scrollIntoView({ block: "nearest" });
@@ -129,7 +129,7 @@
         }
         row.append(copy, icon("m5 12 4 4L19 6", "option-check"));
         row.addEventListener("pointermove", () => {
-          if (!option.disabled) setActive(index, false);
+          if (!option.disabled && index !== activeIndex) setActive(index, false);
         });
         row.addEventListener("click", () => choose(index));
         list.append(row);
@@ -177,10 +177,10 @@
       sync();
       trigger.focus();
       if (changed) {
+        choosing = true;
         source.dispatchEvent(new Event("input", { bubbles: true }));
+        choosing = false;
         source.dispatchEvent(new Event("change", { bubbles: true }));
-        // input 事件会刷新可编辑候选，选择完成后仍应收起。
-        close();
       }
     }
 
@@ -203,7 +203,7 @@
     const control = { trigger, wrapper, list, sync, close, position };
     controls.push(control);
     if (!editable) trigger.addEventListener("click", () => opened === control ? close() : open());
-    else source.addEventListener("input", () => open(source.value));
+    else source.addEventListener("input", () => { if (!choosing) open(source.value); });
     source.addEventListener("change", sync);
     list.addEventListener("pointerdown", (event) => event.preventDefault());
     trigger.addEventListener("keydown", (event) => {

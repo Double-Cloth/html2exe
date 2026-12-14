@@ -2,33 +2,51 @@ name: Test
 
 on:
   push:
-    branches:
-      - '**'
-    paths-ignore:
-      - '**/*.md'
-      - 'doc/**'
-      - 'LICENSE'
+    paths-ignore: ['**/*.md', 'doc/**', 'LICENSE']
+  pull_request:
+    paths-ignore: ['**/*.md', 'doc/**', 'LICENSE']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    name: npm test
-    runs-on: windows-latest
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            node: 24
+          - os: ubuntu-latest
+            node: 22
+          - os: macos-latest
+            node: 24
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v6
-
-      - name: 配置 Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: ${{ matrix.node }}
           cache: npm
-
-      - name: 安装依赖
-        run: npm ci
-
-      - name: 运行测试
-        run: npm test
+          cache-dependency-path: |
+            package-lock.json
+            scripts/toolchain/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: 验证 Windows 工具链和自解压流程
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        env:
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
+        run: |
+          npm run prebuild
+          npm run test:windows
+          npm run build -- --win --x64 --dir --publish never

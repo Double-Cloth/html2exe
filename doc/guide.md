@@ -11,9 +11,9 @@ html2exe 将打包配置和 electron-builder 的执行过程集中到图形界�
 
 存在 `package.json` 时始终按 Electron 项目处理，不会自动判断它是否只是一个前端工程。Vue、React 等项目应先自行生成静态产物，再选择不含 `package.json` 的产物目录。工具不会代为执行业务项目的 `npm run build`。
 
-Electron 项目已有 `node_modules` 时跳过依赖安装；缺少时，有 `package-lock.json` 使用 `npm ci`，否则使用 `npm install`，会在原项目中安装开发依赖和可选依赖。项目安装脚本及构建钩子会在本机执行。
+Electron 项目已有 `node_modules` 时跳过依赖安装；缺少时，有 `package-lock.json` 使用 `npm ci`，否则使用 `npm install`，会在原项目中安装开发依赖和可选依赖。**请只使用可信项目**，安装脚本及构建钩子将以当前用户身份在本机执行。
 
-内置工具链包含 electron-builder、npm 和 rcedit，可在没有系统 Node/npm 时使用 Electron 运行 CLI。Electron 二进制、平台构建工具及项目依赖仍可能需要下载，内置工具链不代表首次构建完全离线。
+内置工具链包含 electron-builder、npm 和 rcedit，可在没有系统 Node/npm 时使用 Electron 运行 CLI。Electron 二进制、平台构建工具及项目依赖仍可能需要下载，首次构建请准备网络。使用其他包管理器、原生编译工具或外部命令的项目仍需自行准备相应环境。
 
 ## 操作流程
 
@@ -23,7 +23,7 @@ Electron 项目已有 `node_modules` 时跳过依赖安装；缺少时，有 `pa
 4. 点击「前往输出页面」，应用会先保存当前配置。
 5. 点击「开始打包」，查看步骤状态与实时日志，完成后到输出目录领取产物。
 
-同一时间只运行一个构建。构建期间不能返回配置页或清理缓存；「取消打包」在准备、依赖安装和打包阶段均可发起，实际退出与收尾需要等待。清空日志只清除显示内容，不会取消任务或重置当前进度。
+同一时间只运行一个构建。构建期间不能返回配置页或清理缓存；「取消构建」在准备、依赖安装和打包阶段均可发起，实际退出与收尾需要等待。清空日志只清除显示内容，不会取消任务或重置当前进度。界面仅保留最近 524,288 个 UTF-16 代码单元的日志，常见 URL 凭据和令牌会在子进程输出中作遮蔽处理。分享日志前仍需检查个人路径和敏感内容。
 
 ## 应用更新提示
 
@@ -36,7 +36,7 @@ Electron 项目已有 `node_modules` 时跳过依赖安装；缺少时，有 `pa
 | 字段 | 说明 |
 | --- | --- |
 | `projectDir` | Electron 项目根目录或纯 HTML 目录 |
-| `outputDir` | 默认 `release`；相对路径基于所选项目，支持绝对路径 |
+| `outputDir` | 默认 `release`；相对路径基于所选项目，支持绝对路径。请选择专用目录，构建器可能重写其中的文件 |
 | `appId` | 应用标识，例如 `com.example.desktop` |
 | `productName` / `executableName` | 展示名称 / 主执行文件名 |
 | `artifactName` | 产物命名模板，例如 `${productName}-${version}-${os}-${arch}.${ext}` |
@@ -83,7 +83,7 @@ Electron 项目已有 `node_modules` 时跳过依赖安装；缺少时，有 `pa
 
 Chromium/Node.js 覆盖值供依赖编译和自定义脚本读取，不会替换 Electron 内置的 Chromium/Node.js。Electron 与 Node.js 字段需要完整 SemVer，不能填写 `latest` 或版本范围。
 
-版本候选从官方发布接口刷新，缓存 6 小时；网络失败时使用最近缓存或内置候选，不会覆盖已填写的版本。
+版本输入框失去焦点或切换构建后清空选项时，会自动保存当前表单。版本候选从官方发布接口刷新，缓存 6 小时；网络失败时使用最近缓存或内置候选，不会覆盖已填写的版本。
 
 ## 平台与安装包
 
@@ -104,13 +104,19 @@ NSIS 安装设置仅影响安装包：
 | `nsisCreateDesktopShortcut` | `auto` 使用构建器默认策略、`always` 创建、`never` 不创建 |
 | `nsisDeleteAppData` | 卸载时删除应用用户数据，默认关闭 |
 
-**portable 使用方式：**
+**portable 使用方式**
 
 1. 将自解压 EXE 放到可写目录并运行。
 2. 程序在 EXE 所在目录创建子文件夹，解压后显示提示，不自动启动应用。
 3. 手动运行子文件夹内的主程序，程序文件会保留。
 
-子文件夹名称优先取 `executableName`，再取 `productName` 或 `appId`，并替换 Windows 非法文件名字符；本工具自打包固定使用 `html2exe`。再次运行自解压包会刷新该目录，请先关闭其中的应用，不要把个人文件存放在解压目录。
+子文件夹名称优先取 `executableName`，再取 `productName` 或 `appId`，并替换 Windows 非法文件名字符；本工具自打包固定使用 `html2exe`。
+
+**升级与卸载**
+
+- 再次解压前关闭已运行的应用。只有目录中的 `.html2exe.ini` 记录了相同的可执行文件名，且该目录不是重解析点时，程序才会尝试清空并刷新它。该标记仅用于减少误覆盖。不要把个人文件放在解压目录里。
+- 旧版无标记、同名目录冲突或标记不匹配时，将新包放到另一个空目录重新运行。备份并迁移所需文件，验证新版本后再自行处理旧目录。程序不会自动合并文件。
+- 自解压版无需运行卸载程序。关闭应用后可删除自行解压的程序目录。html2exe 自己的用户配置与缓存独立存放，位置见[配置保存与缓存](#配置保存与缓存)。
 
 ### Linux 与 macOS
 
@@ -136,13 +142,13 @@ Linux 系统包应填写真实的维护者、邮箱和主页。缺少时工具�
 | `windowShowMenuBar` / `windowFrame` | 显示原生菜单 / 系统边框 |
 | `windowResizable` / `windowFullscreenable` | 允许调整尺寸 / 全屏 |
 | `windowAlwaysOnTop` | 始终置顶 |
-| `winIcon` / `linuxIcon` / `macIcon` | Windows `.ico` 或可转换的 `.png` / Linux `.png` / macOS `.icns` |
+| `winIcon` / `linuxIcon` / `macIcon` | Windows `.ico` 或可转换的 `.png` / Linux `.png` 或 `.svg` / macOS `.icns` 或 `.png` |
 
-图标相对路径基于原项目目录，只处理已选平台的图标。图标留空时使用可用的默认资源。
+图标相对路径基于原项目目录，只处理已选平台的图标。图标留空时使用可用的默认资源。Windows 图标最大 32 MiB，转换 PNG 时总像素不超过 4096 × 4096。其他平台的最终格式支持取决于构建器。
 
 ## 文件与资源
 
-三个输入框均每行一条规则：字符串直接填写，对象使用单行 JSON；不要粘贴整个数组。已有 Electron 项目的路径遵循其构建配置，纯 HTML 模式的输入路径以原始 HTML 目录为基准。
+三个输入框均每行一条规则：字符串直接填写，对象使用单行 JSON；不要粘贴整个数组。已有 Electron 项目的路径遵循其构建配置，纯 HTML 模式的输入路径以原始 HTML 目录为基准。对象的 `from` 应为路径字符串，`filter` 支持字符串或字符串数组。`to` 与产物命名模板必须使用相对路径，不允许 `..` 路径段。导入配置后请核对显式指定的外部来源。
 
 `filesGlobs` 对应 `build.files`，控制应用文件，示例：
 
@@ -160,6 +166,8 @@ Linux 系统包应填写真实的维护者、邮箱和主页。缺少时工具�
 {"from":"assets","to":"media","filter":["**/*","!**/*.psd"]}
 ```
 
+纯 HTML 的额外资源字符串规则合并匹配，允许用 `!` 排除同组的文件。每个 JSON 对象的 `filter` 单独生效，不能直接把输出目录作为来源。额外资源单独读取，请在其规则中排除敏感文件。
+
 已有 Electron 应用可通过 `process.resourcesPath` 定位这些文件；纯 HTML 页面没有直接访问 Node.js API 的权限，应将页面依赖的资源保留在页面可访问的相对路径中。
 
 `asarUnpack` 对应 `build.asarUnpack`，在启用 asar 时将匹配文件放在 `app.asar.unpacked`，例如：
@@ -171,7 +179,7 @@ Linux 系统包应填写真实的维护者、邮箱和主页。缺少时工具�
 ### 纯 HTML 模式的处理规则
 
 - 按目录层级查找入口，同层优先 `index.html`，其次其他 `.html` 文件。
-- 将源文件复制到临时工程，生成独立 Electron 入口，不修改原始 HTML。
+- 将源文件复制到临时工程，生成独立入口 `main.js` 和窗口配置 `html-window.json`，不修改原始 HTML。复制时拒绝指向源码之外、排除目录或形成循环的链接。
 - 默认忽略 `node_modules`、`.git`、`.cache`、`release`、`dist`、`out`、`win-unpacked`、`app.asar.unpacked` 及当前输出目录。这些名称针对所选目录内部判断；可以直接选择前端生成的 `dist` 作为项目目录。
 - 页面通过 `file://` 加载，应使用适合本地文件加载的资源路径和路由。依赖开发服务器或根路径 `/assets/...` 的页面需要先调整。
 - 生成窗口启用 `sandbox`、`contextIsolation`，禁用 `nodeIntegration`。需要 Node.js API、preload 或自定义协议时，应提供完整 Electron 项目。
@@ -180,6 +188,8 @@ Linux 系统包应填写真实的维护者、邮箱和主页。缺少时工具�
 ## 配置保存与缓存
 
 「保存配置」会持久化表单；启动时恢复已保存值。「导出配置」生成 JSON 备份；「导入配置」立即应用并保存，支持导出的格式和普通配置对象，最大 1 MB。布尔字段必须使用 JSON 的 `true` / `false`。迁移到另一台电脑后需重新核对项目、输出和图标路径。
+
+保存和导出也受 1 MiB 限制。若本地文件损坏，应用会阻止保存覆盖。先将原文件复制到安全位置，再修复 JSON 或重置后导入备份。导入保存失败时会还原先前的表单。
 
 「重置配置」确认后删除已保存设置，恢复默认值，不删除源码或构建产物。
 

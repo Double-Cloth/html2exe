@@ -6,8 +6,53 @@
     "winPortable", "nsisOneClick", "nsisPerMachine", "nsisAllowElevation", "nsisAllowChangeDir",
     "nsisDeleteAppData", "windowShowMenuBar", "windowFrame", "windowResizable", "windowFullscreenable", "windowAlwaysOnTop",
   ]);
+  const formFieldIds = [
+    ...booleanFields,
+    "projectDir", "outputDir", "appId", "productName", "executableName",
+    "artifactName", "version", "author", "authorEmail", "homepage",
+    "description", "buildPreset", "compression", "arches", "electronVersion",
+    "chromiumVersion", "nodeVersion", "winTargets", "linuxTargets", "macTargets",
+    "publisherName", "linuxCategory", "linuxMaintainer", "macCategory", "nsisShortcutName",
+    "nsisCreateDesktopShortcut", "winIcon", "linuxIcon", "macIcon", "filesGlobs",
+    "extraResources", "asarUnpack", "windowTitle", "windowWidth", "windowHeight",
+  ];
   const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
-  const parseArches = (raw) => String(raw || "").split(",").map((value) => value.trim()).filter(Boolean);
+  const parseCommaList = (raw) => [...new Set(String(raw || "").split(",").map((value) => value.trim()).filter(Boolean))];
+
+  function validateDestination(value, field = "资源目标 to") {
+    if (typeof value !== "string" || /^(?:[a-z]:|[\\/])/i.test(value.trim()) ||
+        value.split(/[\\/]/).some((part) => part.trim() === "..") || value.includes("\0")) {
+      throw new Error(`${field} 必须是输出目录内的相对路径。`);
+    }
+  }
+
+  function parseLineItems(raw) {
+    const items = [];
+    for (const [index, text] of String(raw ?? "").split(/\r?\n/).entries()) {
+      const line = text.trim();
+      if (!line) continue;
+      const prefix = `资源规则第 ${index + 1} 行`;
+      if (line.startsWith("[")) throw new Error(`${prefix}不支持嵌套数组，请每行填写一条规则。`);
+      if (!line.startsWith("{")) {
+        items.push(line);
+        continue;
+      }
+      let item;
+      try { item = JSON.parse(line); }
+      catch { throw new Error(`${prefix} JSON 无效，请检查引号和分隔符。`); }
+      if (Object.keys(item).some((key) => ["__proto__", "constructor", "prototype"].includes(key))) {
+        throw new Error(`${prefix}包含不支持的键。`);
+      }
+      if ("to" in item) validateDestination(item.to);
+      if ("from" in item && typeof item.from !== "string") throw new Error(`${prefix}的 from 必须为路径字符串。`);
+      if ("filter" in item && typeof item.filter !== "string" &&
+          !(Array.isArray(item.filter) && item.filter.every((value) => typeof value === "string"))) {
+        throw new Error(`${prefix}的 filter 必须为字符串或字符串数组。`);
+      }
+      items.push(item);
+    }
+    return items;
+  }
 
   function normalizeSettingsRecord(settings) {
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
@@ -29,7 +74,7 @@
   }
 
   function validateBuildForm(payload) {
-    if (!payload.projectDir) return "请先选择要打包的项目目录。";
+    if (!payload || typeof payload.projectDir !== "string" || !payload.projectDir.trim()) return "请先选择要打包的项目目录。";
     if (!payload.targetWindows && !payload.targetLinux && !payload.targetMac) return "请至少选择一个目标平台。";
     if (payload.version && !semverPattern.test(payload.version)) return "应用版本号必须符合 SemVer，例如 1.0.0 或 1.0.0-beta.1。";
     for (const [key, label] of [["electronVersion", "Electron"], ["nodeVersion", "Node.js"]]) {
@@ -38,7 +83,12 @@
     if (payload.chromiumVersion && !/^\d+\.\d+\.\d+\.\d+$/.test(payload.chromiumVersion)) {
       return "Chromium 版本格式无效，请使用四段版本号，例如 152.0.7977.78。";
     }
-    const arches = parseArches(payload.arches);
+    if (payload.executableName && /[\\/\0]/.test(payload.executableName)) return "主执行文件名不能包含路径。";
+    try {
+      if (payload.artifactName) validateDestination(payload.artifactName, "产物命名模板");
+      for (const field of ["filesGlobs", "extraResources", "asarUnpack"]) parseLineItems(payload[field]);
+    } catch (error) { return error.message; }
+    const arches = parseCommaList(payload.arches);
     const invalid = arches.filter((arch) => !["x64", "arm64", "ia32", "armv7l", "universal"].includes(arch));
     if (invalid.length) return `架构参数无效: ${invalid.join(", ")}。`;
     if (arches.includes("universal") && (payload.targetWindows || payload.targetLinux)) return "universal 仅适用于 macOS。";
@@ -54,7 +104,7 @@
     return "";
   }
 
-  const api = { normalizeSettingsRecord, validateBuildForm, parseArches };
+  const api = { normalizeSettingsRecord, validateBuildForm, parseArches: parseCommaList, parseCommaList, parseLineItems, formFieldIds };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.builderConfig = api;
 })(typeof window === "object" ? window : globalThis);

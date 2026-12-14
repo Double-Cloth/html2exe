@@ -66,6 +66,7 @@ function loadMain(t, options = {}) {
     },
   });
   vm.runInContext(fs.readFileSync(path.join(repoRoot, "main.js"), "utf8"), context);
+  context.getNewAppRelease = require("../src/main/versions").getNewAppRelease;
   context.createWindow();
   return { context, requests, dialogs, opened, warnings, windows };
 }
