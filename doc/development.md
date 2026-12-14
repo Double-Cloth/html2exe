@@ -102,6 +102,8 @@
 
 两份清单的 `overrides` 只作用于 `app-builder-lib` 依赖树，覆盖归档、文件匹配和原生模块构建依赖。升级 `tar` 8 时需要配套使用支持其流式解压接口的 `node-gyp` 13.2.0。预构建复制完整工具链清单，后备构建器安装也使用同一组覆盖规则。规则不写入用户项目。
 
+在 `app-builder-lib` 下直接用 `glob@7` 匹配旧版依赖请求。若再嵌套一层 `rimraf@2.6.3`，Node 22 自带的 npm 10.9.9 在执行 `npm ci` 时会要求锁文件包含旧版 `glob` 及其依赖。
+
 `npm run prebuild` 在 `vendor/toolchain/` 按独立锁文件执行 `npm ci`。版本、锁文件与必需入口均匹配时直接复用。自打包通过 `extraResources` 将其复制到 `resources/embedded/toolchain/node_modules`，`afterPack` 只校验，不再重复复制。
 
 运行时优先使用内置或本地可访问的构建器，其次使用缓存；缺失时通过可用 npm-cli 安装固定版本的 electron-builder 到应用缓存。系统没有 Node 时回退到 Electron，设置 `ELECTRON_RUN_AS_NODE=1`。工具直接以参数数组启动 CLI。为兼容构建器内部再次执行的 `npm list` 与安装脚本，后备运行时还会在会话目录中创建临时的 `node`、`npm` 命令，仅加入当前子进程的 `PATH`，结束后回收。Windows 依赖收集仍需系统 PowerShell。
@@ -112,6 +114,7 @@
 npm install --package-lock-only --ignore-scripts
 npm install --prefix scripts/toolchain --package-lock-only --ignore-scripts
 npm ci
+npm ci --prefix scripts/toolchain --dry-run --no-audit --no-fund
 npm run prebuild
 npm test
 npm run check

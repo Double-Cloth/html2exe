@@ -39,6 +39,8 @@ jobs:
             package-lock.json
             scripts/toolchain/package-lock.json
       - run: npm ci
+      - name: 校验内置工具链锁文件
+        run: npm ci --prefix scripts/toolchain --dry-run --no-audit --no-fund
       - run: npm run check
       - run: npm test
       - name: 验证 Windows 工具链和自解压流程
